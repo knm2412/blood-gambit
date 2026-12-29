@@ -1,0 +1,11 @@
+// The places fights happen. Both players work out the same order from one shared number.
+export const MAPS = [
+  { name: 'Sunset Temple', kind: 0, pic: 0, sun: [-.80, .47, -.22], light: 0xffc88a, power: 4.1, env: .62, fog: [.50, .42, .50], thick: .0040, lt: [1, 1, 1], dk: [1, 1, 1], mote: [1.0, .72, .42], fall: 0, rays: 1 },
+  { name: 'Frozen Lake', kind: 1, zen: [.010, .022, .07], hor: [.10, .20, .33], aurora: 1, stars: 1, sun: [-.62, .60, .50], light: 0xd0e0ff, power: 3.1, env: .95, fog: [.12, .20, .32], thick: .0085, lt: [.90, 1.0, 1.10], dk: [.6, 1.1, 1.6], mote: [.9, 1.0, 1.2], fall: -1.1, rays: 0, grip: .3 },
+  { name: 'Volcano', kind: 1, zen: [.035, .012, .014], hor: [.30, .095, .05], stars: 0, sun: [.70, .52, -.48], light: 0xffbf98, power: 3.7, env: .8, fog: [.17, .06, .04], thick: .0075, lt: [.80, .72, .68], dk: [1.1, .7, .6], mote: [4, .9, .12], fall: 1.2, rays: 0 },
+  { name: 'The Moon', kind: 1, zen: [.001, .001, .003], hor: [.004, .005, .009], stars: 1.6, planet: 1, sun: [-.66, .42, .62], light: 0xfff4e4, power: 5.2, env: 1.7, fog: [.004, .005, .009], thick: .0012, lt: [.86, .88, .92], dk: [.9, 1, 1.25], mote: [.25, .27, .3], fall: 0, rays: 0, grav: 6 },
+  { name: 'Old Forest', kind: 0, pic: 1, tint: [.52, .72, .52], sun: [-.55, .66, .50], light: 0xffe9b0, power: 4.0, env: .62, fog: [.20, .30, .19], thick: .0125, lt: [.80, .92, .72], dk: [.8, 1.5, .8], mote: [1.3, 1.7, .4], fall: .12, rays: .8 },
+  { name: 'Desert of Kings', kind: 0, pic: 1, tint: [1.12, 1.0, .84], sun: [.62, .70, .34], light: 0xfff0cf, power: 4.6, env: .75, fog: [.80, .66, .46], thick: .0045, lt: [1.08, .96, .78], dk: [1.7, 1.15, .75], mote: [.9, .7, .42], fall: 0, rays: .4 },
+  { name: 'Throne Hall', kind: 1, zen: [.10, .070, .055], hor: [.30, .19, .12], stars: 0, sun: [-.72, .60, .28], light: 0xffd9a4, power: 3.8, env: .85, fog: [.13, .085, .06], thick: .0045, lt: [1, .95, .88], dk: [1.5, .6, .6], mote: [1.2, .85, .45], fall: 0, rays: 0 },
+];
+export function route(seed) { let s = seed >>> 0; const r = () => { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0; s = Math.imul(s ^ s >>> 12, 0x297a2d39) >>> 0; return ((s ^ s >>> 15) >>> 0) / 4294967296; }, a = MAPS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
