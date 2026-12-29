@@ -20,6 +20,6 @@ const kk = R.legal(n).find(m => m.t === 4); is('king can then be struck', !!kk, 
 if (part === 'games') {
 // whole games against itself with random fights
 for (let g = 0; g < 3; g++) { let s = R.start(), i = 0, r; while (!(r = R.result(s)) && i++ < 200) { let mv; for (const x of R.think(s, g % 2)) mv = x; s = R.make(s, mv, mv.c < 0 || Math.random() < .6); } print('game ' + g + ': ' + i + ' moves, ' + (r ? r.why : 'unfinished')); }
-const t0 = Date.now(); for (const x of R.think(R.load('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), 2)); print('hard think ms ' + (Date.now() - t0));
+for (const l of [3, 4]) { let t0 = Date.now(), gap = 0, p = t0; for (const x of R.think(R.load("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -"), l)) { const n = Date.now(); gap = Math.max(gap, n - p); p = n; } print("level " + l + " thinks " + (Date.now() - t0) + " ms, longest pause " + gap); }
 }
 print(bad ? bad + ' FAILED' : 'all good');

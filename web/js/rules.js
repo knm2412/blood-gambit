@@ -133,11 +133,13 @@ function search(s, d, a, b) {
   return any ? a : inCheck(s) ? -19000 - d : 0;
 }
 // Yields after each root move so the picture never stops. Captures are weighed by the odds of winning the fight.
-export function* think(s, level = 1) {
-  const depth = [1, 2, 3][level], noise = [90, 18, 4][level]; let best = null, top = -1e9;
-  for (const m of order(s, legal(s))) {
-    let v = -search(make(s, m, true, false), depth - 1, -1e6, 1e6);
-    if (m.c >= 0) { const A = Math.abs(s.b[m.f]), D = Math.abs(s.b[m.c]), p = ODDS[A]?.[D] ?? .5, lose = A === 6 ? -15000 : -search(make(s, m, false, false), Math.max(0, depth - 2), -1e6, 1e6); v = v * p + lose * (1 - p); }
+// level: 0 rookie, 1 easy, 2 medium, 3 hard, 4 pro.
+export function* think(s, level = 2) {
+  const depth = [1, 1, 2, 3, 4][level], noise = [260, 70, 16, 4, 0][level], L = order(s, legal(s)); let best = null, top = -1e9; if (level === 0 && Math.random() < .5) { yield L[Math.random() * L.length | 0]; return; }
+  function* deep(n, d) { if (d < 3) return -search(n, d, -1e6, 1e6); const R = order(n, legal(n)); if (!R.length) return inCheck(n) ? 19000 + d : 0; let a = -1e6; for (const m of R) { const v = -search(make(n, m, true, false), d - 1, -1e6, -a); if (v > a) a = v; if (-a < top - 60) break; yield null; } return -a; } // the first two moves are taken one at a time
+  for (const m of L) {
+    let v = yield* deep(make(s, m, true, false), depth - 1);
+    if (m.c >= 0) { const A = Math.abs(s.b[m.f]), D = Math.abs(s.b[m.c]), p = ODDS[A]?.[D] ?? .5, lose = A === 6 ? -15000 : -search(make(s, m, false, false), Math.min(2, Math.max(0, depth - 2)), -1e6, 1e6); v = v * p + lose * (1 - p); }
     else { const r = make(s, m); if (r.seen[key(r)] > 1) v -= 40; }
     v += (Math.random() - .5) * noise; if (v > top) { top = v; best = m; } yield null;
   }

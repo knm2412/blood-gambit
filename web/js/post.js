@@ -39,13 +39,13 @@ export class Post {
         float sum=0.;
         // Two sizes at once: tight contact shadows, then wide shade between buildings.
         for(int i=0;i<NS;i++){
-          bool wide=(i&1)==1; float R=wide?3.4:.75; float R2=R*R;
+          bool wide=(i&1)==1; float R=wide?4.2:.8; float R2=R*R;
           float k=(float(i)+.5)/float(NS); float a=phi+float(i)*2.39996;
           vec2 o=vec2(cos(a),sin(a))*max(k*min(R*proj/-P.z,res.y*.22),1.5)*px;
           vec3 v=vp(vUv+o)-P; float vv=dot(v,v); float f=max(1.-vv/R2,0.);
           sum+=f*max(dot(v,n)-.012+P.z*.0014,0.)/(sqrt(vv)+.02)*(wide?1.15:1.5);
         }
-        gl_FragColor=vec4(clamp(1.-sum*2.25/float(NS),0.,1.),-P.z,0.,1.);
+        gl_FragColor=vec4(clamp(1.-sum*2.75/float(NS),0.,1.),-P.z,0.,1.);
       }`, { NS: 16 });
 
     this.ssr = 0; this.refA = target(); this.refB = target();
@@ -102,7 +102,7 @@ export class Post {
         if(ao>0.&&d<.99999){ float s=0.,w=1e-4; vec2 g=vUv/aPx-.5, f=fract(g); g=(floor(g)+.5)*aPx;
           for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1); vec2 a=texture2D(tA,g+o*aPx).xy; vec2 m=mix(1.-f,f,o);
             float k=(m.x*m.y+.002)/(.02+abs(a.y-z)/(z*.05+.1)); s+=a.x*k; w+=k; }
-          occ=mix(1.,s/w,ao*exp(-z*.0045)); }
+          occ=mix(1.,pow(clamp(s/w,0.,1.),1.6),ao*exp(-z*.0045)); }
         if(view>.5){ gl_FragColor=vec4(vec3(pow(occ,1.1)),1.); return; }
         float l=dot(col,vec3(.3,.6,.1)); occ=mix(occ,1.,smoothstep(1.2,3.5,l)); col*=mix(vec3(occ),vec3(1.),.12*vec3(.9,.7,.8)*(1.-occ));
         col+=(texture2D(b0,vUv).rgb*.30+texture2D(b1,vUv).rgb*.26+texture2D(b2,vUv).rgb*.22+texture2D(b3,vUv).rgb*.2)*mix(.5,.95,night)+texture2D(tR,vUv).rgb;

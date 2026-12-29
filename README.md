@@ -13,17 +13,22 @@ The two versions can play each other.
 
 **Online:** one player presses *Create online game* and reads out the code, the other presses *Join with a code*. Both need the same release.
 
-**Alone:** press *Play against a bot*. Chess and fighting each have their own difficulty, so you can pick an easy chess player who fights hard, or the reverse.
+**Alone:** press *Play against a bot*. Chess and fighting each have their own difficulty (Rookie, Easy, Medium, Hard, Pro), so you can pick an easy chess player who fights hard, or the reverse.
 
 ## Maps
-Every fight teleports you to a different map, and the chess carries on there until the next fight. There are seven so far: Sunset Temple, Frozen Lake, Old Forest, Throne Hall, Volcano, Desert of Kings and The Moon. The Moon has low gravity and the Frozen Lake is slippery.
+Every fight teleports you to a different map, and the chess carries on there until the next fight. There are 100: Sunset Temple, Frozen Lake, Volcano, The Moon, Old Forest, Desert of Kings, Throne Hall, Cherry Garden, Autumn Wood, Coral Reef, Crystal Cavern, Mushroom Grove, Salt Flats, Red Canyon, Bamboo Grove, Treasure Island, Iceberg Sea, Savanna, Swamp, Windmill Hill, Neon City, Castle Yard, Graveyard, Pirate Cove, Colosseum, Standing Stones, Great Library, Clockwork, Space Station, Mars Colony, Sky Islands, Candy Land, Toy Room, Bone Valley, Treasure Vault, Night Stadium, Container Port, Mountain Monastery, Jungle Temple, Storm Lighthouse, Wild West, Black Hole, Neon Grid, Snow Village, Sunflower Field, Ruined City, Pumpkin Patch, Lantern Lake, Ice Cave, Cloud Palace, Canal City, Market Square, Dragon's Nest, Airport, Subway Station, Rooftop, Oil Rig, Oasis, Tulip Fields, Lavender Hills, Rice Terraces, Great Falls, Geyser Field, Redwood Giants, Birch Winter, Viking Harbor, Shogun Castle, Great Wall, Marble Palace, Sultan's Court, White Island, Pharaoh's Tomb, Hidden Cenote, Lava Tubes, Obsidian Keep, Hedge Maze, Fun Fair, Big Top, Lucky Casino, Arcade, Giant Kitchen, Office Desk, Giant Garden, Beehive, Circuit City, Ringed World, Crashed Starship, Alien Jungle, Comet, Sunken Temple, Shipwreck Bay, Polar Station, Ski Resort, Train Yard, Race Track, Airship Dock, Scrap Yard, Steel Skeleton, Marble Quarry and No Man's Land.
+
+Some change how you move: the Moon, Mars, the reef and the Black Hole have low gravity, and the ice is slippery.
 
 | | |
 |---|---|
 | ![Chess board in the forest](docs/board.jpg) | ![Frozen Lake](docs/lake.jpg) |
-| ![Desert of Kings](docs/desert.jpg) | ![Throne Hall](docs/hall.jpg) |
+| ![Pirate Cove](docs/pirates.jpg) | ![Neon City](docs/neon.jpg) |
+| ![Black Hole](docs/blackhole.jpg) | ![Pumpkin Patch](docs/pumpkins.jpg) |
 
 ## Rules
+Drag a piece to move it, or click it and then click a square. *Board color* switches between six boards.
+
 Normal chess, including castling, en passant, promotion, checkmate and draws. The differences come from fights:
 - The attacker gets 5% more health.
 - If you fail to take a piece that is giving check, your king is still in check, and the other player may attack it. A king who wins that fight lives.
@@ -45,7 +50,7 @@ Anyone with an empty gun, or whose weapon was knocked away, punches. Blocking ju
 WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump, Shift dodge, Q and E special moves, T view from above, M sound.
 
 ## For changing it
-Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/online.py`, `tools/speed.py`.
+Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/online.py`, `tools/speed.py`.
 
 Players are introduced through free public message servers (contents are encrypted), then connect directly. Some networks block that, and the game then runs through the message server with a little more delay.
 

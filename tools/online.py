@@ -15,7 +15,7 @@ try:
     code=a.js(f"(()=>{{const c=G.newCode({skip});G.connect(c,true);return c}})()");time.sleep(1);t=time.time();b.js(f"G.connect('{code}',false)")
     ok&=until("G.mode==='chess'",25);print('joined in %.1fs'%(time.time()-t),'colours',both('G.me'))
     if not relay:time.sleep(3);print('direct line',both('G.link.direct'))
-    BOT="(()=>{if(window.bot)return;window.bot=setInterval(()=>{const d=G.duel;if(!d||d.over)return;if(!window.B||window.BD!==d){window.B=new G.Brain(1);window.BD=d;B.I.yaw=d.f[G.my].yaw}const I=B.think(d,G.my,.03);G.look(I.yaw,I.pitch);const k=G.inp.k;k.u=I.mz>.3;k.d=I.mz<-.3;k.l=I.mx<-.3;k.r=I.mx>.3;k.b=I.block;for(const n of['light','heavy','q','e','dash','jump'])if(I[n])G.inp.I[n]=true},30)})()"
+    BOT="(()=>{if(window.bot)return;window.bot=setInterval(()=>{const d=G.duel;if(!d||d.over)return;if(!window.B||window.BD!==d){window.B=new G.Brain(2);window.BD=d;B.I.yaw=d.f[G.my].yaw}const I=B.think(d,G.my,.03);G.look(I.yaw,I.pitch);const k=G.inp.k;k.u=I.mz>.3;k.d=I.mz<-.3;k.l=I.mx<-.3;k.r=I.mx>.3;k.b=I.block;for(const n of['light','heavy','q','e','dash','jump'])if(I[n])G.inp.I[n]=true},30)})()"
     both(BOT);fights=0;end=time.time()+(75)
     while time.time()<end and fights<3 and not a.js('!!G.over'):
         w=a if a.js('G.S.turn===G.me') else b;n=a.js('G.hist.length')

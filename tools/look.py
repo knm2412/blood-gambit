@@ -39,12 +39,12 @@ class Page:
         for i in range(120):
             try:l=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'));u=[x for x in l if x['type']=='page'][0]['webSocketDebuggerUrl'];break
             except Exception:time.sleep(.25)
-        s.w=WS(u);[s.w.call(m) for m in('Runtime.enable','Page.enable','Log.enable')];s.w.call('Emulation.setDeviceMetricsOverride',width=size[0],height=size[1],deviceScaleFactor=1,mobile=False)
+        import atexit;atexit.register(lambda:s.p.poll() is None and s.p.kill());s.w=WS(u);[s.w.call(m) for m in('Runtime.enable','Page.enable','Log.enable')];s.w.call('Emulation.setDeviceMetricsOverride',width=size[0],height=size[1],deviceScaleFactor=1,mobile=False)
         if not file:
             web=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'web');s.h=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=web));threading.Thread(target=s.h.serve_forever,daemon=True).start();file=f'http://127.0.0.1:{s.h.server_port}/index.html'
         s.w.call('Page.navigate',url=file+'?'+query);t=time.time()
         while time.time()-t<60:
-            if s.js('!!window.G'):break
+            if s.js('!!window.G')==True or any('SyntaxError' in q for q in s.w.log):break
             time.sleep(.3)
         else:s.w.log.append('ERROR never started')
         s.load=time.time()-t

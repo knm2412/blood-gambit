@@ -43,7 +43,7 @@ export class Duel {
   // o: { a:[kind,side], d:[kind,side], local:[attacker?, defender?], from, to (squares), board }
   constructor(o) {
     this.f = [new Fighter(o.a[0], o.a[1], o.local[0], 1.05), new Fighter(o.d[0], o.d[1], o.local[1], 1)];
-    this.grav = o.grav || 17; this.grip = o.grip || 1; this.t = -LEAD; this.ev = []; this.out = []; this.shots = []; this.zones = []; this.over = false; this.fell = [false, false]; this.fellT = 0; this.winner = -1;
+    this.grav = o.grav || 17; this.grip = o.grip || 1; this.t = -LEAD; this.ev = []; this.out = []; this.shots = []; this.zones = []; this.over = false; this.fell = [false, false]; this.fellT = 0; this.winner = -1; this.judge = o.judge; // online, only one computer decides who won
     this.walls = []; o.board.forEach((p, i) => { if (p && i !== o.from && i !== o.at) this.walls.push({ ...sqPos(i), r: PIECE_R[Math.abs(p)] }); });
     const D = sqPos(o.to), A0 = sqPos(o.from); let best = null;
     // The attacker starts on an open square near where it came from, but never right on top of the defender.
@@ -63,7 +63,7 @@ export class Duel {
     this.odd = !this.odd; for (const i of this.odd ? [0, 1] : [1, 0]) { const f = this.f[i]; if (f.local) this.move(f, dt, inputs[i] || blank()); else this.ghost(f, dt); }
     this.fly(dt);
     for (const z of this.zones) { z.t += dt; if (z.t >= z.delay && !z.done) { z.done = true; this.say('boom', z); if (z.mine) this.area(this.f[z.by], z.x, z.z, z.r, z.d, { stun: .35, kb: 5, up: true }); } } this.zones = this.zones.filter(z => !z.done);
-    if (this.fell[0] || this.fell[1]) { this.fellT += dt; if (this.fellT > 1.6 && !this.over) { this.over = true; this.winner = this.fell[0] ? 1 : 0; } } // both down at once: the defender holds
+    if (this.fell[0] || this.fell[1]) { this.fellT += dt; if (this.fellT > (this.judge === false ? 9 : 1.6) && !this.over) { this.over = true; this.winner = this.fell[0] ? 1 : 0; if (this.judge) this.out.push(['w', this.winner]); } } // both down at once: the defender holds
   }
 
   move(f, dt, I) {
@@ -187,35 +187,50 @@ export class Duel {
     else if (k === 'b') { them.x = m[3]; them.z = m[4]; if (them.net) { them.net.x = m[3]; them.net.z = m[4]; them.net.vx = them.net.vz = 0; } this.say('blink', { who: w, x0: m[1], z0: m[2], x: m[3], z: m[4] }); }
     else if (k === 'd') this.say('decree', { who: w, x: m[1], z: m[2] });
     else if (k === 'x') this.die(them);
+    else if (k === 'w' && this.judge === false && !this.over && (m[1] === 0 || m[1] === 1)) { this.over = true; this.winner = m[1]; }
   }
 }
 
 // ---- computer fighter ----
+// Shortest open way across the board for a bot, one-metre squares.
+function route(D, f, o) {
+  const N = 40, h = N / 2, B = D.shut ||= (() => { const b = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - h + .5, z = j - h + .5; if (Math.abs(x) > 17 || Math.abs(z) > 17 || D.walls.some(w => hyp(x - w.x, z - w.z) < w.r + .5)) b[j * N + i] = 1; } return b; })();
+  const id = p => clamp(Math.floor(p.z + h), 0, N - 1) * N + clamp(Math.floor(p.x + h), 0, N - 1), a = id(f), e = id(o), from = new Int32Array(N * N).fill(-1), Q = [e]; from[e] = e;
+  for (let k = 0; k < Q.length; k++) { const c = Q[k]; if (c === a) break; const x = c % N, z = c / N | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + i, Z = z + j, n = Z * N + X; if (X < 0 || Z < 0 || X >= N || Z >= N || from[n] >= 0 || B[n] && n !== a) continue; if (i && j && (B[z * N + X] || B[Z * N + x])) continue; from[n] = c; Q.push(n); } }
+  if (from[a] < 0) return null; let c = a; for (let k = 0; k < 2 && c !== e; k++) c = from[c]; return { x: c % N - h + .5, z: (c / N | 0) - h + .5 };
+}
 export class Brain {
-  constructor(level = 1) { this.l = level; this.I = blank(); this.t = 0; this.strafe = 1; this.next = 0; this.seen = null; this.guardT = 0; this.stuck = 0; this.px = 0; this.pz = 0; this.side = 1; }
+  constructor(level = 2) { this.l = level; this.way = null; this.wayAt = 0; this.lost = 0; this.I = blank(); this.t = 0; this.strafe = 1; this.next = 0; this.seen = null; this.guardT = 0; this.stuck = 0; this.px = 0; this.pz = 0; this.side = 1; }
   think(D, i, dt) {
     const f = D.f[i], o = D.f[1 - i], I = this.I, L = this.l, R = Math.random; for (const n of ['light', 'heavy', 'q', 'e', 'dash', 'jump']) I[n] = false; if (D.t > 0 && R() < dt * .25) I.jump = true;
     this.t += dt; this.next -= dt; this.guardT -= dt; const dx = o.x - f.x, dz = o.z - f.z, d = hyp(dx, dz), clear = D.see(f, o), ranged = f.kind === 3 && !f.empty, k = f.k, reach = ranged ? 9 : f.move('light').r + .1;
     // look at the other one, not perfectly
-    const lead = ranged ? d / 62 * (.3 + L * .3) : 0, want = Math.atan2(-(dx + o.vx * lead), -(dz + o.vz * lead)) + Math.sin(this.t * 2.3) * [.16, .07, .03][L]; let a = want - I.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const sp = [4.5, 7.5, 11][L] * dt; I.yaw += clamp(a, -sp, sp); I.pitch = Math.atan2(o.y + 1.2 - 1.45 * k.size, Math.max(d, 1)) + (ranged ? 0 : 0);
+    const lead = ranged ? d / 62 * (.15 + L * .22) : 0, want = Math.atan2(-(dx + o.vx * lead), -(dz + o.vz * lead)) + Math.sin(this.t * 2.3) * [.22, .13, .07, .035, .015][L]; let a = want - I.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const sp = [3.4, 5.2, 7.5, 10.5, 14][L] * dt; I.yaw += clamp(a, -sp, sp); I.pitch = Math.atan2(o.y + 1.2 - 1.45 * k.size, Math.max(d, 1)) + (ranged ? 0 : 0);
     if (D.t < 0) { I.mx = I.mz = 0; return I; }
     if (R() < dt * .8) this.strafe = -this.strafe;
     // where to go
     let wx = dx / (d || 1), wz = dz / (d || 1), push = 1; const rx = D.ring.x - f.x, rz = D.ring.z - f.z, rd = hyp(rx, rz); 
-    if (f.kind === 3 && f.load > 0 && d > 3.5) push = -.6; else if (ranged) push = d < 6 ? -1 : d > 11 || !clear ? 1 : 0; else push = d > reach - .4 ? 1 : d < 1.5 ? -.5 : 0; if (f.sta < 22 && !ranged && d < 5) push = -.8;
-    let gx = wx * push - wz * this.strafe * (d < 7 ? .75 : .15), gz = wz * push + wx * this.strafe * (d < 7 ? .75 : .15);
+    // Stand and fight: step back only for a moment and only in the open, and when something is in the way, run round it.
+    if (ranged) push = d < 4 ? -.8 : d > 10 ? 1 : f.load > 0 ? 0 : .15; else push = d > reach - .4 ? 1 : d < 1.3 ? -.4 : 0; if (f.sta < 10 && !ranged && d < 3) push = -.5;
+    if (push < 0) { const bx = f.x - wx * 1.6, bz = f.z - wz * 1.6; if (!D.see({ x: bx, z: bz }, o) || D.walls.some(w => hyp(bx - w.x, bz - w.z) < w.r + .6)) push = 0; }
+    this.lost = clear ? 0 : this.lost + dt; const side = this.lost > 0 ? 0 : d < 7 ? .6 : .12;
+    let gx = wx * push - wz * this.strafe * side, gz = wz * push + wx * this.strafe * side;
+    if (side && D.walls.some(w => hyp(f.x + gx * 1.5 - w.x, f.z + gz * 1.5 - w.z) < w.r + .5)) { this.strafe = -this.strafe; gx = wx * Math.max(push, .3); gz = wz * Math.max(push, .3); }
+    if (!clear) { if (this.t > this.wayAt || !this.way) { this.wayAt = this.t + .15; this.way = route(D, f, o); } if (this.way) { gx = this.way.x - f.x; gz = this.way.z - f.z; } } else this.way = null;
     if (rd > D.ring.r - 1.4) { gx = rx / rd; gz = rz / rd; }
     const gl = hyp(gx, gz) || 1; gx /= gl; gz /= gl; // step round monuments
-    for (const w of D.walls) { const x = w.x - f.x, z = w.z - f.z, al = x * gx + z * gz, cr = x * gz - z * gx, m = w.r + .7; if (al > 0 && al < w.r + 1.8 && Math.abs(cr) < m) { const s = Math.abs(cr) < .15 ? this.side : Math.sign(cr); gx += -z / hyp(x, z) * -s * 1.3; gz += x / hyp(x, z) * -s * 1.3; } }
+    if (clear) for (const w of D.walls) { const x = w.x - f.x, z = w.z - f.z, al = x * gx + z * gz, cr = x * gz - z * gx, m = w.r + .7; if (al > 0 && al < w.r + 1.8 && Math.abs(cr) < m) { const s = Math.abs(cr) < .15 ? this.side : Math.sign(cr); gx += -z / hyp(x, z) * -s * 1.3; gz += x / hyp(x, z) * -s * 1.3; } }
     if (hyp(f.x - this.px, f.z - this.pz) < dt * 1.2 && push) { this.stuck += dt; if (this.stuck > .5) { this.side = -this.side; this.strafe = -this.strafe; this.stuck = -.6; I.jump = R() < .3; } } else this.stuck = Math.max(0, this.stuck - dt); this.px = f.x; this.pz = f.z; if (this.stuck < 0) { this.stuck += dt * .5; const q = gx; gx = -gz * this.side; gz = q * this.side; }
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); I.mx = clamp(c * gx - s * gz, -1, 1); I.mz = clamp(-s * gx - c * gz, -1, 1);
     // react to what the other one starts, after a human pause
-    if (o.act && o.act !== this.seen && !o.act.done) { this.seen = o.act; this.reactAt = this.t + [.42, .3, .2][L] * (.7 + R() * .5); this.react = R() < [.22, .45, .68][L] ? (R() < .72 ? 'block' : 'dash') : ''; }
+    if (o.act && o.act !== this.seen && !o.act.done) { this.seen = o.act; this.reactAt = this.t + [.6, .42, .3, .2, .13][L] * (.7 + R() * .5); this.react = R() < [.08, .24, .45, .66, .85][L] ? (R() < .72 ? 'block' : 'dash') : ''; }
     if (this.react && this.t >= this.reactAt) { if (d < 6.5 || o.kind === 3) { if (this.react === 'block') this.guardT = .25 + R() * .4; else if (f.sta > 30) { I.dash = true; I.mx = this.strafe; I.mz = d < 3 ? -.4 : 0; } } this.react = ''; }
-    for (const z of D.zones) if (z.by !== i && hyp(z.x - f.x, z.z - f.z) < z.r + .3 && R() < dt * [2, 5, 9][L]) { I.dash = true; I.mx = this.strafe; I.mz = -.3; }
+    for (const z of D.zones) if (z.by !== i && hyp(z.x - f.x, z.z - f.z) < z.r + .3 && R() < dt * [.8, 2.5, 5, 9, 14][L]) { I.dash = true; I.mx = this.strafe; I.mz = -.3; }
+    if (L > 2 && o.act) { const m = o.now(), left = m.w - o.act.t; if (left > 0) { if (this.guardT > 0) this.guardT = left + .12; } else if (o.act.t > m.w + .1 && this.punish !== o.act) { this.punish = o.act; this.guardT = 0; if (R() < [0, 0, 0, .55, .95][L]) this.next = Math.min(this.next, .02); } } // see the blow out, then hit the opening
+    if (L > 2 && f.sta < (L > 3 ? 26 : 18) && this.next < .12 && !(o.act && o.act.t > o.now().w)) this.next = .12; // keep breath for a block
     I.block = this.guardT > 0 && !f.act; if (I.block || f.stun > 0) return I;
     if (this.next <= 0 && clear) {
-      const fast = [1.0, .5, .26][L] * (.6 + R() * .9), aim = Math.abs(a) < .3; const go = n => { I[n] = true; this.next = fast * (n === 'heavy' ? 1.3 : 1); I.block = false; };
+      const fast = [1.7, 1.0, .5, .28, .16][L] * (.6 + R() * .9), aim = Math.abs(a) < .3; const go = n => { I[n] = true; this.next = fast * (n === 'heavy' ? 1.3 : 1); I.block = false; };
       if (f.kind === 3) { if (f.cq <= 0 && f.hp < f.max * .65 && d > 5) go('q'); else if (f.ce <= 0 && d < 14 && R() < .5) { I.pitch = Math.atan2(-1.62 * k.size, d); go('e'); } else if (!ranged) { if (d < reach + .2 && aim) go(R() < .25 ? 'heavy' : 'light'); } else if (d < 19 && aim) go(R() < .28 && d > 5 ? 'heavy' : 'light'); if (d < 3.4 && f.sta > 40 && R() < .3) { I.dash = true; I.mx = 0; I.mz = -1; } }
       else if (f.kind === 4 && f.ce <= 0 && d < 6 && f.hp < f.max * .8) go('e'); else if (f.kind === 4 && f.cq <= 0 && d > 3 && d < 14 && aim) go('q');
       else if (f.kind === 6 && f.ce <= 0 && d < 6) go('e'); else if (f.kind === 6 && f.cq <= 0 && d < 4.6) go('q');
