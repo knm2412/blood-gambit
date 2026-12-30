@@ -1,0 +1,2 @@
+// Stand-in surroundings for tests without a screen: low ground round the board with crates and a few tall walls.
+export const yard = (x, z) => { const r = Math.max(Math.abs(x), Math.abs(z)); if (r <= 16.05) return 0; if (r <= 18.2) return .12; if (r > 30.4) return 99; const i = Math.floor(x / 3), j = Math.floor(z / 3), h = Math.abs(Math.sin(i * 127.1 + j * 311.7) * 43758.5) % 1; return r < 20.5 ? -1.3 : h < .08 ? 99 : h < .2 ? -.2 : -1.3; };

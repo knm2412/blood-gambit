@@ -5,6 +5,10 @@ Online chess where every capture is a first-person fight. Win the fight and you 
 ![A fight on the volcano](docs/volcano.jpg)
 
 ## Play
+
+**Play in your browser: https://knm2412.github.io/blood-gambit/** (computer with a keyboard)
+
+Or download it:
 Download from [Releases](https://github.com/knm2412/blood-gambit/releases/latest):
 - **Mac (macOS 13.3 or newer):** `Blood-Gambit-Mac.zip`. Unzip and open it. The app is not notarized, so the first time allow it under System Settings > Privacy & Security > Open Anyway.
 - **Any computer with Chrome:** `Blood-Gambit.html`. Open it in Chrome.
@@ -46,8 +50,10 @@ Normal chess, including castling, en passant, promotion, checkmate and draws. Th
 
 Anyone with an empty gun, or whose weapon was knocked away, punches. Blocking just before a hit is a parry and disarms the attacker.
 
+You can leave the board during a fight: walk off the edge, use the surroundings as cover, and jump back up.
+
 ## Keys
-WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump, Shift dodge, Q and E special moves, T view from above, M sound.
+WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump (again in the air for a second jump), Shift dodge, Q and E special moves, T view from above, M sound.
 
 ## For changing it
 Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/online.py`, `tools/speed.py`.

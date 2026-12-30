@@ -35,6 +35,27 @@ export function bakeShade(G) {
   const o = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { o[k * 4] = Math.min(255, A[k] * 330); o[k * 4 + 1] = Math.min(255, B[k] * 300); o[k * 4 + 2] = Math.max(1, Math.min(255, (gh[k] + 4) / 32 * 255)); o[k * 4 + 3] = 255; }
   const t = new THREE.DataTexture(o, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; for (const m of mats) m.userData.own.tG.value = t; G.userData.shade = t;
 }
+// Where feet can go off the board: how high the ground, or the top of whatever stands there, is in every half metre. 99 means no way through.
+export function footing(roots) {
+  const n = 124, half = n / 4, fl = new Float32Array(n * n).fill(-99), up = new Float32Array(n * n), hi = new Uint8Array(n * n), K = [], Y = []; let hf = null; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), base = new Float32Array(n * n);
+  for (const G of roots) { G.updateMatrixWorld(true); G.traverse(o => { if (o.isMesh && o.geometry.userData.h) hf = o.geometry.userData.h; }); }
+  const mid = i => (i + .5) / 2 - half; for (let k = 0; k < n * n; k++) base[k] = hf ? hf(mid(k % n), mid(k / n | 0)) : F;
+  const low = (i, j, y) => { const k = j * n + i; if (y > F - 1.6 && y < base[k] + .6 && y > fl[k]) fl[k] = y; }, put = (x, z, y) => { const i = (x + half) * 2 | 0, j = (z + half) * 2 | 0; if (i >= 0 && j >= 0 && i < n && j < n && x > -half && z > -half) { K.push(j * n + i); Y.push(y); } };
+  const E = [[a, b], [b, c], [c, a]], h = [0, 0, 0, 0];
+  for (const G of roots) G.traverse(o => {
+    if (!o.isMesh || !o.geometry.attributes.position || o.geometry.userData.h || /leaf|pine|cyp|lav|grass|stem|foam|flower|petal/.test(o.name)) return; const p = o.geometry.attributes.position, I = o.geometry.index, m = o.matrixWorld, q = I ? I.count : p.count, solid = o.castShadow || o.userData.solid, own = o.material.userData?.own, wet = own && own.p2.value.z > 0; if (own && own.p3.value.z > 0 || hf && wet) return;
+    for (let t = 0; t < q; t += 3) {
+      a.fromBufferAttribute(p, I ? I.getX(t) : t).applyMatrix4(m); b.fromBufferAttribute(p, I ? I.getX(t + 1) : t + 1).applyMatrix4(m); c.fromBufferAttribute(p, I ? I.getX(t + 2) : t + 2).applyMatrix4(m);
+      const x0 = Math.min(a.x, b.x, c.x), x1 = Math.max(a.x, b.x, c.x), z0 = Math.min(a.z, b.z, c.z), z1 = Math.max(a.z, b.z, c.z), y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y); if (x1 < -half || x0 > half || z1 < -half || z0 > half || y1 < F - 1.6 || y0 > F + 14 || Math.max(Math.abs(x0), Math.abs(x1), Math.abs(z0), Math.abs(z1)) < 18.2) continue;
+      const ar = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z); if (!solid && Math.abs(ar) < 4) continue;
+      if (Math.abs(ar) > 1e-4) for (let j = Math.max(0, Math.ceil((z0 + half) * 2 - .5)); j < n && mid(j) <= z1; j++) for (let i = Math.max(0, Math.ceil((x0 + half) * 2 - .5)); i < n && mid(i) <= x1; i++) { const x = mid(i), z = mid(j), u = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / ar, v = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / ar; if (u < 0 || v < 0 || u + v > 1) continue; const y = a.y + (b.y - a.y) * u + (c.y - a.y) * v; low(i, j, y); if (solid) { K.push(j * n + i); Y.push(y); } }
+      if (solid) for (let y = Math.max(F - 1.5, Math.ceil(y0 * 2) / 2); y <= Math.min(y1, F + 14); y += .5) { let e = 0; for (const [s, w] of E) if ((s.y <= y) !== (w.y <= y)) { const k = (y - s.y) / (w.y - s.y); if (e < 4) { h[e++] = s.x + (w.x - s.x) * k; h[e++] = s.z + (w.z - s.z) * k; } } if (e < 4) continue; const s = Math.min(300, Math.ceil(Math.hypot(h[2] - h[0], h[3] - h[1]) * 3)); for (let k = 0; k <= s; k++) { const r = s ? k / s : 0; put(h[0] + (h[2] - h[0]) * r, h[1] + (h[3] - h[1]) * r, y); } }
+    } });
+  const smooth1 = new Uint8Array(n * n); for (let k = 0; k < n * n; k++) if (hf && fl[k] <= base[k] + .02) { fl[k] = base[k]; smooth1[k] = 1; }
+  for (let i = 0; i < K.length; i++) { const k = K[i], y = Y[i] - fl[k]; if (y > .6 && y < 2.4) up[k] = Math.max(up[k], y); else if (y >= 2.4 && y < 4.6) hi[k] = 1; }
+  for (let k = 0; k < n * n; k++) if (fl[k] < -50) fl[k] = 99; else if (up[k]) { fl[k] = hi[k] ? 99 : fl[k] + up[k]; smooth1[k] = 0; }
+  return (x, z) => { const r = Math.max(Math.abs(x), Math.abs(z)); if (r <= 16.05) return 0; if (r <= 18.2) return .12; if (r > 30.4) return 99; const k = ((z + half) * 2 | 0) * n + ((x + half) * 2 | 0); return smooth1[k] ? hf(x, z) : fl[k]; };
+}
 export const giant = (G, geo, mat, m) => { const x = new THREE.Mesh(geo, mat); x.applyMatrix4(m); x.castShadow = x.receiveShadow = true; G.add(x); };
 
 export const LANDS = [null,

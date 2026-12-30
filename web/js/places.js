@@ -8,7 +8,7 @@ const wav = (x, z, s = 0) => S(x * .11 + s) * C(z * .13 - s * 2) * .5 + S(x * .2
 
 // ---- parts ----
 // Things are collected by material name, then joined into one shape each. A name ending in ~ throws no shadow (far away).
-function pack(G) { const B = {}; return { add(k, g, m) { (B[k] ||= []).push({ g, m }); }, end(mats) { for (const k in B) { const n = k.replace('~', ''); mesh(G, B[k], mats[n], !k.endsWith('~')); } } }; }
+function pack(G) { const B = {}; return { add(k, g, m) { (B[k] ||= []).push({ g, m }); }, end(mats) { for (const k in B) { const n = k.replace('~', ''); mesh(G, B[k], mats[n], !k.endsWith('~')).name = k; } } }; }
 const far = (x, z, k) => H(x, z) > 48 ? k + '~' : k;
 const bx = (P, k, w, h, d, x, y, z, ry = 0) => P.add(k, box(w, h, d), M(x, y + h / 2, z, 0, ry, 0)), cy = (P, k, a, b, h, x, y, z, s) => P.add(k, cyl(a, b, h, s), M(x, y + h / 2, z));
 const N = (a, b, o) => nature({ a, b, ...o }), paint = (r, g, b, rough = .5, metal = 0, x = {}) => new THREE.MeshStandardMaterial({ color: hue(r, g, b), roughness: rough, metalness: metal, envMapIntensity: .9, ...x }), shine = (r, g, b) => new THREE.MeshBasicMaterial({ color: hue(r, g, b) });
