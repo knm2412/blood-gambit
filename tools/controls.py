@@ -16,7 +16,10 @@ def fight():
         time.sleep(.15)
     P.js("(()=>{const o=G.duel.f[1];clearInterval(window.TK);window.TK=setInterval(()=>{if(!G.duel)return;o.stun=1;o.x=12;o.z=12},8)})()")
 try:
-    time.sleep(.5);el('[data-a=help]');ok('page opens, jump is '+str(name('jump')),name('jump')=='Space')
+    for _ in range(100):
+        if P.js("(()=>{const r=document.querySelector('[data-a=help]').getBoundingClientRect();return document.elementFromPoint(r.x+20,r.y+r.height/2)?.dataset.a==='help'})()"):break
+        time.sleep(.2)
+    el('[data-a=help]');ok('page opens, jump is '+str(name('jump')),name('jump')=='Space')
     if shot:P.shot(shot+'controls.jpg')
     el('#binds [data-b=jump]');ok('asks for a key',name('jump')=='Press a key');key('KeyC','c');ok('jump is C',name('jump')=='C')
     el('#binds [data-b=q]');key('KeyE','e');ok('a used key swaps',name('q')=='E' and name('e')=='Q')

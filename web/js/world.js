@@ -40,10 +40,11 @@ export async function buildWorld(scene, renderer, pieces) {
         vec3 q=vec3(vP.xz*.06+h*3.,h.x); vec2 w0=texture(tN,q).rg; vec2 w1=texture(tN,q*2.6+w0.x*.5).rg; float v=pow(clamp(1.-abs(w1.x*.6+w0.x*.4-.5)*2.,0.,1.),30.); float fine=texture(tN,vec3(vP.xz*.55,.2)).g; vec2 gr=mix(vP.xz,vP.zx,step(.5,h.x)); float wood=texture(tN,vec3(gr.x*.05+h.y*4.,gr.y*.75,h.x*3.)).r*.6+texture(tN,vec3(gr.x*.12,gr.y*2.1,h.y)).g*.4;
         vec3 base=mix(uLt,uDk,dk); float gn=mix(w0.y,wood,uWd); diffuseColor.rgb=base*mix(.84,1.14,gn)*(.96+.08*h.y); diffuseColor.rgb=mix(diffuseColor.rgb,mix(base*.62,base*1.5+.03,dk),v*.30*(1.-uWd));
         float px=fwidth(g.x)*1.2+.0015; gv=smoothstep(.0035+px,.0035,ed)*step(px,.05); diffuseColor.rgb*=1.-.55*gv; float inl=0.;
-        mk=texture2D(tMk,(c+.5)/8.); rf=(.34-.12*fine)*(1.-gv);`)
+        mk=texture2D(tMk,(c+.5)/8.); rf=(.34-.12*fine)*(1.-gv);
+        float cov=smoothstep(.085,.03,ed), hole=smoothstep(.275,.255,length(sc)); float mm=(1.-uFt)*max(max(max(mk.r,mk.b)*cov,mk.a*cov*.6),mk.g*max(hole,cov)); diffuseColor.rgb*=1.-.96*mm; rf*=1.-mm;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=.24+fine*.16+uWd*.10+gv*.4;')
-      .replace('#include <emissivemap_fragment>', `float bd=smoothstep(.075,.02,ed)+.16*smoothstep(.5,.0,ed); float dot0=smoothstep(.17,.14,length(sc)); float pu=.75+.25*sin(uT*3.2);
-        totalEmissiveRadiance+=(1.-uFt)*(vec3(1.1,.72,.18)*mk.r*bd*1.5+vec3(.15,.75,1.15)*mk.g*(dot0*.9+bd*.35)+vec3(2.0,.13,.06)*mk.b*bd*pu*1.7+vec3(.75,.55,.25)*mk.a*bd*.35);
+      .replace('#include <emissivemap_fragment>', `float bd=smoothstep(.075,.02,ed)+.16*smoothstep(.5,.0,ed); float dot0=smoothstep(.225,.205,length(sc)); float pu=.75+.25*sin(uT*3.2);
+        totalEmissiveRadiance+=(1.-uFt)*(vec3(1.1,.72,.18)*mk.r*bd*1.5+vec3(.03,.50,1.15)*mk.g*(dot0+bd*.6)+vec3(2.0,.13,.06)*mk.b*bd*pu*1.7+vec3(.75,.55,.25)*mk.a*bd*.35);
         if(uRing.w>0.){ float d=length(vP.xz-uRing.xy)-uRing.z; float n=texture(tN,vec3(vP.xz*.12,uT*.16)).r+.5*texture(tN,vec3(vP.xz*.33,uT*.3)).g; float o=smoothstep(-.1,.4,d); totalEmissiveRadiance+=o*vec3(3.2,.62,.08)*pow(n*.95,3.5)*1.5+vec3(5.,1.4,.25)*exp(-abs(d)*5.); diffuseColor.rgb*=1.-.8*o; rf*=1.-o; }`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=1.-clamp(rf,0.,1.);'); };
   const board = W.board = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), bm); board.rotation.x = -Math.PI / 2; board.receiveShadow = true; scene.add(board);

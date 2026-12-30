@@ -60,6 +60,6 @@ WASD move, click attack, hold click or R heavy attack, F or two-finger click blo
 ## For changing it
 Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`.
 
-Players are introduced through free public message servers (contents are encrypted), then connect directly. Some networks block that, and the game then runs through the message server with a little more delay.
+Players are introduced through three free public message servers at once (contents are encrypted), then connect directly. One working server is enough. Some networks block that, and the game then runs through the message server with a little more delay.
 
 Outside material: three.js (MIT), sky and stone photographs from Poly Haven (CC0), human body from MakeHuman (CC0). Everything else is made by the code here.

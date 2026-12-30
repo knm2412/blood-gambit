@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Two windowless browsers play each other over the real internet link. online.py [relay]"""
 import sys,time,json,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from look import Page
-relay='&relay' if 'relay' in sys.argv else '';port=9420+(10 if relay else 0);skip=int(sys.argv[2]) if len(sys.argv)>2 else 0
+relay='&relay' if 'relay' in sys.argv else '';port=9420+(10 if relay else 0)
 a=Page(port,'q=5&test'+relay,(480,270));b=Page(port+1,'q=5&test'+relay,(480,270));ok=True
 def both(c):return a.js(c),b.js(c)
 def until(c,t,want=(True,True)):
@@ -12,7 +12,7 @@ def until(c,t,want=(True,True)):
         time.sleep(.2)
     print('  timed out:',c[:80],r);return False
 try:
-    code=a.js(f"(()=>{{const c=G.newCode({skip});G.connect(c,true);return c}})()");time.sleep(1);t=time.time();b.js(f"G.connect('{code}',false)")
+    code=a.js(f"(()=>{{const c=G.newCode();G.connect(c,true);return c}})()");time.sleep(1);t=time.time();b.js(f"G.connect('{code}',false)")
     ok&=until("G.mode==='chess'",25);print('joined in %.1fs'%(time.time()-t),'colours',both('G.me'))
     if not relay:time.sleep(3);print('direct line',both('G.link.direct'))
     BOT="(()=>{if(window.bot)return;window.bot=setInterval(()=>{const d=G.duel;if(!d||d.over)return;if(!window.B||window.BD!==d){window.B=new G.Brain(2);window.BD=d;B.I.yaw=d.f[G.my].yaw}const I=B.think(d,G.my,.03);G.look(I.yaw,I.pitch);const k=G.inp.k;k.u=I.mz>.3;k.d=I.mz<-.3;k.l=I.mx<-.3;k.r=I.mx>.3;k.b=I.block;for(const n of['light','heavy','q','e','dash','jump'])if(I[n])G.inp.I[n]=true},30)})()"
