@@ -1,7 +1,7 @@
 // The fight. Pure rules with no drawing, so it can be tested without a screen.
 // Each player's computer moves its own warrior and says when it struck; the one who is struck decides
 // what that did (blocked, parried, hurt), so nobody is hit by something they saw themselves dodge.
-export const SQ = 4, HALF = 16, FAR = 30, STEP = .6, BODY = .45;
+export const SQ = 4, HALF = 16, FAR = 60.5, STEP = .6, BODY = .45;
 export const sqPos = i => ({ x: ((i & 7) - 3.5) * SQ, z: -((i >> 3) - 3.5) * SQ });
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
 
@@ -23,6 +23,7 @@ export const KIT = [null,
 // Anybody without a weapon in hand (none, knocked away, or an empty gun) punches.
 export const FIST = { light: { w: .14, t: .36, d: 9, r: 2.2, arc: .7 }, heavy: { w: .4, t: .8, d: 21, r: 2.5, arc: .6 } }, BARE = 5;
 export const PIECE_R = [0, .95, 1.1, 1.1, 1.2, 1.25, 1.3]; // how wide each monument stands
+export const PIECE_H = [0, 2.9, 4.3, 4.6, 3.6, 5.4, 6.3]; // and how tall: a high jump clears them
 export const LEAD = 4.5; // countdown before the first blow
 
 export const blank = () => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, block: false, jump: false, dash: false, light: false, heavy: false, q: false, e: false });
@@ -44,12 +45,12 @@ export class Duel {
   constructor(o) {
     this.f = [new Fighter(o.a[0], o.a[1], o.local[0], 1.05), new Fighter(o.d[0], o.d[1], o.local[1], 1)];
     this.land = null; this.grav = o.grav || 17; this.grip = o.grip || 1; this.t = -LEAD; this.ev = []; this.out = []; this.shots = []; this.zones = []; this.over = false; this.fell = [false, false]; this.fellT = 0; this.winner = -1; this.judge = o.judge; // online, only one computer decides who won
-    this.walls = []; o.board.forEach((p, i) => { if (p && i !== o.from && i !== o.at) this.walls.push({ ...sqPos(i), r: PIECE_R[Math.abs(p)] }); });
+    this.walls = []; o.board.forEach((p, i) => { if (p && i !== o.from && i !== o.at) this.walls.push({ ...sqPos(i), r: PIECE_R[Math.abs(p)], h: PIECE_H[Math.abs(p)] }); });
     const D = sqPos(o.to), A0 = sqPos(o.from); let best = null;
     // The attacker starts on an open square near where it came from, but never right on top of the defender.
     for (let i = 0; i < 64; i++) { if (o.board[i] && i !== o.from && i !== o.at) continue; const p = sqPos(i), far = hyp(p.x - D.x, p.z - D.z); if (far < 7.9) continue; const s = hyp(p.x - A0.x, p.z - A0.z) + Math.max(0, far - 13) + (this.see(p, D) ? 0 : 3); if (!best || s < best.s - 1e-6) best = { ...p, s }; }
     const A = best || A0; this.put(this.f[0], A, D); this.put(this.f[1], D, A);
-    this.ring = { x: clamp((A.x + D.x) / 2, -9, 9), z: clamp((A.z + D.z) / 2, -9, 9), r: 60 };
+    this.ring = { x: clamp((A.x + D.x) / 2, -9, 9), z: clamp((A.z + D.z) / 2, -9, 9), r: 99 };
   }
   put(f, p, look) { f.x = p.x; f.z = p.z; f.yaw = Math.atan2(-(look.x - p.x), -(look.z - p.z)); }
   // How high one stands at a spot. On the board 0; the map tells the rest once it is there.
@@ -57,14 +58,14 @@ export class Duel {
   shut(x, z, y) { const t = y + STEP, r = .32; return this.floor(x, z) > t || this.floor(x + r, z) > t || this.floor(x - r, z) > t || this.floor(x, z + r) > t || this.floor(x, z - r) > t; }
   see(a, b) { return this.gap(a, b) && this.open(a, b); }
   open(a, b) { if (!this.land || Math.max(Math.abs(a.x), Math.abs(a.z), Math.abs(b.x), Math.abs(b.z)) <= 18) return true; const n = Math.ceil(hyp(b.x - a.x, b.z - a.z) / .6), ya = (a.y || 0) + 1.4, yb = (b.y || 0) + 1.4; for (let i = 1; i < n; i++) { const t = i / n; if (this.floor(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t) > ya + (yb - ya) * t) return false; } return true; }
-  gap(a, b) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1; return !this.walls.some(w => { const t = clamp(((w.x - a.x) * dx + (w.z - a.z) * dz) / L, 0, 1); return hyp(a.x + dx * t - w.x, a.z + dz * t - w.z) < w.r - .12; }); }
+  gap(a, b) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1; return !this.walls.some(w => { const t = clamp(((w.x - a.x) * dx + (w.z - a.z) * dz) / L, 0, 1); return hyp(a.x + dx * t - w.x, a.z + dz * t - w.z) < w.r - .12 && (a.y || 0) + ((b.y || 0) - (a.y || 0)) * t + 1.4 < w.h; }); }
   say(k, o) { this.ev.push({ k, ...o }); }
   foe(f) { return this.f[0] === f ? this.f[1] : this.f[0]; }
   ix(f) { return this.f[0] === f ? 0 : 1; }
 
   step(dt, inputs) {
     this.t += dt; const T = this.t;
-    this.ring.r = T < 40 ? 60 : T < 44 ? 60 - (T - 40) / 4 * 40 : Math.max(T > 95 ? 0 : 4.2, 20 - (T - 44) * .5); // the fire closes in, so no fight lasts for ever
+    this.ring.r = T < 60 ? 99 : T < 80 ? 85 - (T - 60) / 20 * 65 : Math.max(T > 130 ? 0 : 4.2, 20 - (T - 80) * .5); // the fire closes in, so no fight lasts for ever
     this.odd = !this.odd; for (const i of this.odd ? [0, 1] : [1, 0]) { const f = this.f[i]; if (f.local) this.move(f, dt, inputs[i] || blank()); else this.ghost(f, dt); }
     this.fly(dt);
     for (const z of this.zones) { z.t += dt; if (z.t >= z.delay && !z.done) { z.done = true; this.say('boom', z); if (z.mine) this.area(this.f[z.by], z.x, z.z, z.r, z.d, { stun: .35, kb: 5, up: true }); } } this.zones = this.zones.filter(z => !z.done);
@@ -99,16 +100,16 @@ export class Duel {
     let mx = I.mx, mz = I.mz; const L = hyp(mx, mz); if (L > 1) { mx /= L; mz /= L; } if (mz < 0) mz *= .8;
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw), tx = (c * mx - s * mz) * sp, tz = (-s * mx - c * mz) * sp, g = 1 - Math.exp(-dt * (f.ground ? 13 * this.grip : 3 * this.grip));
     f.vx += (tx - f.vx) * g; f.vz += (tz - f.vz) * g; const kd = Math.exp(-dt * (f.dashT > 0 ? 2 : 7)); 
-    const leapV = 8.7 * Math.pow(this.grav / 17, .25); if (free && I.jump && f.ground) { f.vy = leapV; f.ground = false; f.air = 1; f.airT = 0; this.say('jump', { who: this.ix(f) }); } else if (free && I.jump && f.air > 0 && f.airT > .12 && !f.leap) { f.air = 0; f.vy = leapV * .88; this.say('jump', { who: this.ix(f) }); } // once more in the air
+    const leapV = (f.person || I.high ? 13.5 : 8.7) * Math.pow(this.grav / 17, .25); if (free && I.jump && f.ground) { f.vy = leapV; f.ground = false; f.air = 1; f.airT = 0; this.say('jump', { who: this.ix(f) }); } else if (free && I.jump && f.air > 0 && f.airT > .12 && !f.leap) { f.air = 0; f.vy = leapV * .9; this.say('jump', { who: this.ix(f) }); } // once more in the air
     f.airT = (f.airT || 0) + dt;
-    const base = this.floor(f.x, f.z) > 90 ? f.y : this.floor(f.x, f.z), down = f.y - base; if (f.ground && f.vy <= 0 && down > 0 && down < .3) f.y = base; f.vy -= this.grav * dt; f.y += f.vy * dt; if (f.y <= base) { if (!f.ground) { this.say('land', { who: this.ix(f), hard: f.leap }); if (f.leap && live) this.area(f, f.x, f.z, 3.6, 24 * this.power(f), { stun: .55, kb: 7 }); f.leap = false; } f.y = Math.min(base, Math.max(f.y - f.vy * dt, base - 2) + dt * 9); f.vy = 0; f.ground = true; f.air = 1; } else f.ground = false;
+    const base = this.floor(f.x, f.z) > 90 ? f.y : this.floor(f.x, f.z), down = f.y - base; if (f.ground && f.vy <= 0 && down > 0 && down < .3) f.y = base; f.vy -= this.grav * dt; f.y += f.vy * dt; if (f.y > Math.max(base, 0) + 11 && f.vy > 0) { f.vy = 0; } if (f.y <= base) { if (!f.ground) { this.say('land', { who: this.ix(f), hard: f.leap }); if (f.leap && live) this.area(f, f.x, f.z, 3.6, 24 * this.power(f), { stun: .55, kb: 7 }); f.leap = false; } f.y = Math.min(base, Math.max(f.y - f.vy * dt, base - 2) + dt * 9); f.vy = 0; f.ground = true; f.air = 1; } else f.ground = false;
     const n = Math.ceil(hyp(f.vx + f.kx, f.vz + f.kz) * dt / .3) || 1; for (let i = 0; i < n; i++) { const x = f.x, z = f.z; f.x += (f.vx + f.kx) * dt / n; f.z += (f.vz + f.kz) * dt / n; this.keepOut(f, foe); this.stay(f, x, z); } f.kx *= kd; f.kz *= kd;
     if (f.ground) f.walk += hyp(f.vx, f.vz) * dt;
     // fire at the edge of the ring
-    if (live && hyp(f.x - this.ring.x, f.z - this.ring.z) > this.ring.r) { f.hp -= dt * (9 + Math.max(0, this.t - 60) * .35); f.burn = .2; if (f.hp <= 0) this.die(f); } else f.burn = 0;
+    if (live && hyp(f.x - this.ring.x, f.z - this.ring.z) > this.ring.r) { f.hp -= dt * (9 + Math.max(0, this.t - 95) * .35); f.burn = .2; if (f.hp <= 0) this.die(f); } else f.burn = 0;
   }
   keepOut(f, foe) {
-    const r = BODY * f.k.size; for (const w of this.walls) { const dx = f.x - w.x, dz = f.z - w.z, d = hyp(dx, dz) || 1e-4, m = w.r + r; if (d < m) { f.x = w.x + dx / d * m; f.z = w.z + dz / d * m; } }
+    const r = BODY * f.k.size; for (const w of this.walls) { const dx = f.x - w.x, dz = f.z - w.z, d = hyp(dx, dz) || 1e-4, m = w.r + r; if (d < m && f.y < w.h) { const q = f.y > w.h - 1.5 ? Math.min(m, d + .12) : m; f.x = w.x + dx / d * q; f.z = w.z + dz / d * q; } } // coming down on top of one, slide off it
     if (!foe.dead && Math.abs(foe.y - f.y) < 1.8 && !(f.dashT > 0 && f.kind === 5)) { const dx = f.x - foe.x, dz = f.z - foe.z, d = hyp(dx, dz) || 1e-4, m = .95; if (d < m) { f.x = foe.x + dx / d * m; f.z = foe.z + dz / d * m; } }
     const b = (this.land ? FAR : HALF) - r; f.x = clamp(f.x, -b, b); f.z = clamp(f.z, -b, b);
   }
@@ -136,7 +137,9 @@ export class Duel {
     else if (id === '3e') { const p = this.aimGround(f, 15); this.zone({ by: who, x: p.x, z: p.z, r: 2.3, d: 30, delay: .8, look: 'smite' }); }
     else if (id === '4q') { this.shoot(f, [this.aim(f, 0, .05)], 24, 36 * pw, 3); f.kx -= fx * 5; f.kz -= fz * 5; }
     else if (id === '4e') { f.fort = 4; }
-    else if (id === '5q') { const x0 = f.x, z0 = f.z, s = Math.sin(f.yaw), c = Math.cos(f.yaw); let mx = this.lastI?.[who]?.mx || 0, mz = this.lastI?.[who]?.mz || 0; if (!mx && !mz) mz = 1; const L = hyp(mx, mz), dx = (c * mx - s * mz) / L, dz = (-s * mx - c * mz) / L; f.inv = .3; for (let i = 0; i < 16; i++) { f.x += dx * .5; f.z += dz * .5; const px = f.x, pz = f.z; this.keepOut(f, { dead: true }); if (this.stay(f, px - dx * .5, pz - dz * .5) || hyp(px - f.x, pz - f.z) > .45) break; } this.keepOut(f, foe); this.say('blink', { who, x0, z0, x: f.x, z: f.z }); this.out.push(['b', +x0.toFixed(2), +z0.toFixed(2), +f.x.toFixed(2), +f.z.toFixed(2)]); }
+    else if (id === '5q') { const x0 = f.x, z0 = f.z, s = Math.sin(f.yaw), c = Math.cos(f.yaw); let mx = this.lastI?.[who]?.mx || 0, mz = this.lastI?.[who]?.mz || 0; if (!mx && !mz) mz = 1; const L = hyp(mx, mz), dx = (c * mx - s * mz) / L, dz = (-s * mx - c * mz) / L; f.inv = .3; for (let i = 0; i < 16; i++) { f.x += dx * .5; f.z += dz * .5; const px = f.x, pz = f.z; this.keepOut(f, { dead: true }); if (this.stay(f, px - dx * .5, pz - dz * .5) || hyp(px - f.x, pz - f.z) > .45) break; } { // whoever stands in her path is cut
+        const vx = f.x - x0, vz = f.z - z0, L2 = vx * vx + vz * vz, t = L2 ? clamp(((foe.x - x0) * vx + (foe.z - z0) * vz) / L2, 0, 1) : 0; if (L2 > .2 && !foe.dead && hyp(x0 + vx * t - foe.x, z0 + vz * t - foe.z) < 1.3 && Math.abs(foe.y - f.y) < 2.1) this.deal(foe, 20 * pw, { stun: .3, kb: 4, heavy: true }, dx, dz); }
+      this.keepOut(f, foe); this.say('blink', { who, x0, z0, x: f.x, z: f.z }); this.out.push(['b', +x0.toFixed(2), +z0.toFixed(2), +f.x.toFixed(2), +f.z.toFixed(2)]); }
     else if (id === '5e') { this.later(f, .02, 5, g => { if (g.dead) return true; const j = this.t * 37; this.shoot(g, [this.aim(g, Math.sin(j) * .02, Math.cos(j * 1.7) * .015)], 55, 10.5 * this.power(g), 2); }, .13); }
     else if (id === '6q') { this.say('decree', { who, x: f.x, z: f.z }); this.out.push(['d', f.x, f.z]); this.area(f, f.x, f.z, 5.6, 22 * pw, { stun: .8, kb: 13, up: true }); }
     else if (id === '6e') { f.rage = 5; }
@@ -156,7 +159,7 @@ export class Duel {
       for (let i = 0; i < n && !s.gone; i++) {
         s.x += s.vx * dt / n; s.y += s.vy * dt / n; s.z += s.vz * dt / n;
         if (!foe.dead && hyp(s.x - foe.x, s.z - foe.z) < .62 * foe.k.size && s.y > foe.y && s.y < foe.y + 2 * foe.k.size) { if (foe.local && foe.inv > 0) continue; s.gone = true; if (foe.local && s.look !== 3) this.take(foe, s.d, { stun: s.look === 1 ? .3 : .08, kb: s.look < 2 ? 3.2 : 2, heavy: s.look === 1, shot: true }, s.vx, s.vz); this.say('burst', { x: s.x, y: s.y, z: s.z, look: s.look }); }
-        else if (s.y < (this.land ? Math.min(this.floor(s.x, s.z), 5) : 0) + .02 || s.y > 14 || Math.abs(s.x) > 34 || Math.abs(s.z) > 34 || s.t > 2 || this.walls.some(w => hyp(s.x - w.x, s.z - w.z) < w.r * .8 && s.y < 4)) { s.gone = true; this.say('burst', { x: s.x, y: s.y, z: s.z, look: s.look, wall: true }); }
+        else if (s.y < (this.land ? Math.min(this.floor(s.x, s.z), 5) : 0) + .02 || s.y > 14 || Math.abs(s.x) > 66 || Math.abs(s.z) > 66 || s.t > 2 || this.walls.some(w => hyp(s.x - w.x, s.z - w.z) < w.r * .8 && s.y < w.h)) { s.gone = true; this.say('burst', { x: s.x, y: s.y, z: s.z, look: s.look, wall: true }); }
       }
     }
     for (const s of this.shots) if (s.gone && s.look === 3) { const v = this.f[1 - s.by], dx = v.x - s.x, dz = v.z - s.z, L = hyp(dx, dz) || 1e-3; if (v.local && L < 3 && Math.abs(v.y - s.y) < 3) this.take(v, s.d * (1 - .5 * L / 3), { stun: .5, kb: 9, heavy: true, up: true, shot: true }, L < .7 ? s.vx : dx, L < .7 ? s.vz : dz); }
@@ -204,15 +207,15 @@ export class Duel {
 // ---- computer fighter ----
 // Shortest open way across the board for a bot, one-metre squares.
 function route(D, f, o) {
-  const N = 60, h = N / 2, T = D.tall ||= Float32Array.from({ length: N * N }, (_, k) => D.floor(k % N - h + .5, (k / N | 0) - h + .5)), B = D.wayShut ||= (() => { const b = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - h + .5, z = j - h + .5; if (T[j * N + i] > 90 || D.walls.some(w => hyp(x - w.x, z - w.z) < w.r + .5)) b[j * N + i] = 1; } return b; })();
+  const N = 122, h = N / 2, T = D.tall ||= Float32Array.from({ length: N * N }, (_, k) => D.floor(k % N - h + .5, (k / N | 0) - h + .5)), B = D.wayShut ||= (() => { const b = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - h + .5, z = j - h + .5; if (T[j * N + i] > 90 || D.walls.some(w => hyp(x - w.x, z - w.z) < w.r + .5)) b[j * N + i] = 1; } return b; })();
   const id = p => clamp(Math.floor(p.z + h), 0, N - 1) * N + clamp(Math.floor(p.x + h), 0, N - 1), a = id(f), e = id(o), from = new Int32Array(N * N).fill(-1), Q = [e]; from[e] = e;
-  for (let k = 0; k < Q.length; k++) { const c = Q[k]; if (c === a) break; const x = c % N, z = c / N | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + i, Z = z + j, n = Z * N + X; if (X < 0 || Z < 0 || X >= N || Z >= N || from[n] >= 0 || B[n] && n !== a || T[c] - T[n] > 1.7) continue; if (i && j && (B[z * N + X] || B[Z * N + x])) continue; from[n] = c; Q.push(n); } }
+  for (let k = 0; k < Q.length; k++) { const c = Q[k]; if (c === a) break; const x = c % N, z = c / N | 0; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const X = x + i, Z = z + j, n = Z * N + X; if (X < 0 || Z < 0 || X >= N || Z >= N || from[n] >= 0 || B[n] && n !== a && !(T[n] < 90 && Math.abs(X - a % N) < 2 && Math.abs(Z - (a / N | 0)) < 2) || T[c] - T[n] > 4.6) continue; if (i && j && (B[z * N + X] || B[Z * N + x])) continue; from[n] = c; Q.push(n); } }
   if (from[a] < 0) return null; let c = a; for (let k = 0; k < 2 && c !== e; k++) c = from[c]; return { x: c % N - h + .5, z: (c / N | 0) - h + .5 };
 }
 export class Brain {
   constructor(level = 2) { this.l = level; this.way = null; this.wayAt = 0; this.lost = 0; this.I = blank(); this.t = 0; this.strafe = 1; this.next = 0; this.seen = null; this.guardT = 0; this.stuck = 0; this.px = 0; this.pz = 0; this.side = 1; }
   think(D, i, dt) {
-    const f = D.f[i], o = D.f[1 - i], I = this.I, L = this.l, R = Math.random; for (const n of ['light', 'heavy', 'q', 'e', 'dash', 'jump']) I[n] = false; if (D.t > 0 && R() < dt * .25) I.jump = true;
+    const f = D.f[i], o = D.f[1 - i], I = this.I, L = this.l, R = Math.random; for (const n of ['light', 'heavy', 'q', 'e', 'dash', 'jump']) I[n] = false; I.high = false; if (D.t > 0 && R() < dt * .25) I.jump = true; if (D.t > 0 && o.y - f.y > 2.5 && f.kind !== 3 && f.sta > 30 && R() < dt * [.3, .8, 1.6, 2.4, 3][this.l]) I.jump = I.high = true; // go up after them
     this.t += dt; this.next -= dt; this.guardT -= dt; const dx = o.x - f.x, dz = o.z - f.z, d = hyp(dx, dz), clear = D.see(f, o), ranged = f.kind === 3 && !f.empty, k = f.k, reach = ranged ? 9 : f.move('light').r + .1;
     // look at the other one, not perfectly
     const lead = ranged ? d / 62 * L * .15 : 0, want = Math.atan2(-(dx + o.vx * lead), -(dz + o.vz * lead)) + Math.sin(this.t * 2.3) * (ranged ? [.26, .115, .185, .165, .13] : [.22, .13, .07, .035, .015])[L]; let a = want - I.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const sp = [3.4, 5.2, 7.5, 10.5, 14][L] * dt; I.yaw += clamp(a, -sp, sp); I.pitch = Math.atan2(o.y - f.y + 1.2 - 1.45 * k.size, Math.max(d, 1)) + (ranged ? 0 : 0);
@@ -223,15 +226,15 @@ export class Brain {
     // Stand and fight: step back only for a moment and only in the open, and when something is in the way, run round it.
     if (ranged) push = d < 4 ? -.8 : d > 10 ? 1 : f.load > 0 ? 0 : .15; else push = d > reach - .4 ? 1 : d < 1.3 ? -.4 : 0; if (f.sta < 10 && !ranged && d < 3) push = -.5;
     if (push < 0) { const bx = f.x - wx * 1.6, bz = f.z - wz * 1.6; if (!D.see({ x: bx, z: bz }, o) || D.walls.some(w => hyp(bx - w.x, bz - w.z) < w.r + .6)) push = 0; }
-    this.lost = clear ? 0 : this.lost + dt; const side = this.lost > 0 ? 0 : d < 7 ? .6 : .12;
+    this.lost = clear ? 0 : this.lost + dt; const side = this.lost > 0 || d > 9 && !ranged ? 0 : d < 7 ? .6 : .12;
     let gx = wx * push - wz * this.strafe * side, gz = wz * push + wx * this.strafe * side;
     if (side && D.walls.some(w => hyp(f.x + gx * 1.5 - w.x, f.z + gz * 1.5 - w.z) < w.r + .5)) { this.strafe = -this.strafe; gx = wx * Math.max(push, .3); gz = wz * Math.max(push, .3); }
-    if (!clear) { if (this.t > this.wayAt || !this.way) { this.wayAt = this.t + .15; this.way = route(D, f, o); } if (this.way) { gx = this.way.x - f.x; gz = this.way.z - f.z; } } else this.way = null;
+    const trek = !clear || d > 9 && !ranged; if (trek) { if (this.t > this.wayAt || !this.way) { this.wayAt = this.t + .15; this.way = route(D, f, o); } if (this.way) { gx = this.way.x - f.x; gz = this.way.z - f.z; } } else this.way = null;
     if (rd > D.ring.r - 1.4) { gx = rx / rd; gz = rz / rd; }
     const gl = hyp(gx, gz) || 1; gx /= gl; gz /= gl; // step round monuments
-    if (clear) for (const w of D.walls) { const x = w.x - f.x, z = w.z - f.z, al = x * gx + z * gz, cr = x * gz - z * gx, m = w.r + .7; if (al > 0 && al < w.r + 1.8 && Math.abs(cr) < m) { const s = Math.abs(cr) < .15 ? this.side : Math.sign(cr); gx += -z / hyp(x, z) * -s * 1.3; gz += x / hyp(x, z) * -s * 1.3; } }
+    if (!trek) for (const w of D.walls) { const x = w.x - f.x, z = w.z - f.z, al = x * gx + z * gz, cr = x * gz - z * gx, m = w.r + .7; if (al > 0 && al < w.r + 1.8 && Math.abs(cr) < m) { const s = Math.abs(cr) < .15 ? this.side : Math.sign(cr); gx += -z / hyp(x, z) * -s * 1.3; gz += x / hyp(x, z) * -s * 1.3; } }
     if (hyp(f.x - this.px, f.z - this.pz) < dt * 1.2 && push) { this.stuck += dt; if (this.stuck > .5) { this.side = -this.side; this.strafe = -this.strafe; this.stuck = -.6; I.jump = R() < .3; } } else this.stuck = Math.max(0, this.stuck - dt); this.px = f.x; this.pz = f.z; if (this.stuck < 0) { this.stuck += dt * .5; const q = gx; gx = -gz * this.side; gz = q * this.side; }
-    if (D.land && f.ground) { const q = hyp(gx, gz) || 1, up = D.floor(f.x + gx / q * .75, f.z + gz / q * .75) - f.y; if (up > STEP - .05 && up < 2.1) I.jump = true; }
+    if (D.land && f.ground) { const q = hyp(gx, gz) || 1, up = D.floor(f.x + gx / q * .75, f.z + gz / q * .75) - f.y; if (up > STEP - .05 && up < 5) { I.jump = true; if (up > 1.9) I.high = true; } } else if (D.land && f.air > 0 && f.vy < 1.5 && f.airT > .3 && (o.y > f.y + 1 || D.floor(f.x + gx * .75, f.z + gz * .75) > f.y + .5) && R() < dt * 20) I.jump = I.high = true;
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); I.mx = clamp(c * gx - s * gz, -1, 1); I.mz = clamp(-s * gx - c * gz, -1, 1);
     // react to what the other one starts, after a human pause
     if (o.act && o.act !== this.seen && !o.act.done) { this.seen = o.act; this.reactAt = this.t + [.6, .42, .3, .2, .13][L] * (.7 + R() * .5); this.react = R() < [.08, .24, .45, .66, .85][L] ? (R() < .72 ? 'block' : 'dash') : ''; }

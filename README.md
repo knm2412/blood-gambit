@@ -45,12 +45,12 @@ Normal chess, including castling, en passant, promotion, checkmate and draws. Th
 | Knight | 125 | War spear | Leap | Gallop |
 | Bishop | 106 | Rifle, 5 shots | Mend | Smite |
 | Rook | 205 | Siege hammer | Cannon | Fortress |
-| Queen | 190 | Blade and pistol | Blink | Pistol |
+| Queen | 190 | Blade and pistol | Blink, cuts whoever is in the way | Pistol |
 | King | 190 | Greatsword | Decree | Last Stand |
 
 Anyone with an empty gun, or whose weapon was knocked away, punches. Blocking just before a hit is a parry and disarms the attacker.
 
-You can leave the board during a fight: walk off the edge, use the surroundings as cover, and jump back up.
+You can leave the board during a fight: go anywhere in the room, use the surroundings as cover, and jump back up.
 
 ## Keys
 WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump (again in the air for a second jump), Shift dodge, Q and E special moves, T view from above, M sound.
