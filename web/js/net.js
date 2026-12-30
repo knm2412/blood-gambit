@@ -36,7 +36,7 @@ export class Link {
   }
   async begin() {
     // Slow on purpose, so nobody can run through all the codes.
-    const base = await crypto.subtle.importKey('raw', enc.encode(this.code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('blood gambit 5'), iterations: 250000 }, base, 384));
+    const base = await crypto.subtle.importKey('raw', enc.encode(this.code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('blood gambit 6'), iterations: 250000 }, base, 384));
     this.key = await crypto.subtle.importKey('raw', bits.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']); if (this.over) return;
     this.topic = 'bldgmbt/' + [...bits.slice(0, 16)].map(v => v.toString(16).padStart(2, '0')).join('');
     this.mq = new Mqtt(SERVICES[LET.indexOf(this.code[0]) % SERVICES.length], [this.topic + (this.host ? '/h' : '/g')], (t, d) => this.unseal(d), () => { this.on.ready?.(); if (!this.host) this.post({ hi: 1 }); }, n => { if (n >= 2 && !this.them) this.on.trouble?.(n > 5 ? 'Cannot reach the internet' : 'Connecting…'); });

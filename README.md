@@ -8,14 +8,13 @@ Online chess where every capture is a first-person fight. Win the fight and you 
 
 **Play in your browser: https://knm2412.github.io/blood-gambit/** (computer with a keyboard)
 
-Or download it:
-Download from [Releases](https://github.com/knm2412/blood-gambit/releases/latest):
+Or download it from [Releases](https://github.com/knm2412/blood-gambit/releases/latest):
 - **Mac (macOS 13.3 or newer):** `Blood-Gambit-Mac.zip`. Unzip and open it. The app is not notarized, so the first time allow it under System Settings > Privacy & Security > Open Anyway.
 - **Any computer with Chrome:** `Blood-Gambit.html`. Open it in Chrome.
 
 The two versions can play each other.
 
-**Online:** one player presses *Create online game* and reads out the code, the other presses *Join with a code*. Both need the same release.
+**Online:** one player presses *Create online game* and reads out the code, the other presses *Join with a code*. Both need the same version: refresh the page, or get the newest release.
 
 **Alone:** press *Play against a bot*. Chess and fighting each have their own difficulty (Rookie, Easy, Medium, Hard, Pro), so you can pick an easy chess player who fights hard, or the reverse.
 
@@ -35,8 +34,9 @@ Drag a piece to move it, or click it and then click a square. *Board color* swit
 
 Normal chess, including castling, en passant, promotion, checkmate and draws. The differences come from fights:
 - The attacker gets 5% more health.
+- Stay unhurt for 4 seconds and you slowly heal.
 - If you fail to take a piece that is giving check, your king is still in check, and the other player may attack it. A king who wins that fight lives.
-- After 40 seconds fire closes in, so fights end. If both fall at once, the defender keeps the square.
+- After a minute fire closes in, so fights end. If both fall at once, the defender keeps the square.
 
 ## The pieces
 | Piece | Health | Weapon | Q | E |
@@ -53,10 +53,12 @@ Anyone with an empty gun, or whose weapon was knocked away, punches. Blocking ju
 You can leave the board during a fight: go anywhere in the room, use the surroundings as cover, and jump back up.
 
 ## Keys
-WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump (again in the air for a second jump), Shift dodge, Q and E special moves, T view from above, M sound.
+WASD move, click attack, hold click or R heavy attack, F or two-finger click block, Space jump (again in the air for a second jump), Shift dodge, Q and E special moves, T view from above, M sound, P or Esc pause.
+
+*Controls* in the menu changes any of these keys and the look speed. They are remembered on your computer. Against a bot, pausing stops everything; online, your opponent keeps playing.
 
 ## For changing it
-Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/online.py`, `tools/speed.py`.
+Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`.
 
 Players are introduced through free public message servers (contents are encrypted), then connect directly. Some networks block that, and the game then runs through the message server with a little more delay.
 
