@@ -24,6 +24,7 @@ export const KIT = [null,
 export const FIST = { light: { w: .14, t: .36, d: 9, r: 2.2, arc: .7 }, heavy: { w: .4, t: .8, d: 21, r: 2.5, arc: .6 } }, BARE = 5;
 export const PIECE_R = [0, .95, 1.1, 1.1, 1.2, 1.25, 1.3]; // how wide each monument stands
 export const PIECE_H = [0, 2.9, 4.3, 4.6, 3.6, 5.4, 6.3]; // and how tall: a high jump clears them
+export const REST = 4, HEAL = 6; // seconds without being hurt, then health a second
 export const LEAD = 4.5; // countdown before the first blow
 
 export const blank = () => ({ mx: 0, mz: 0, yaw: 0, pitch: 0, block: false, jump: false, dash: false, light: false, heavy: false, q: false, e: false });
@@ -33,7 +34,7 @@ class Fighter {
   constructor(kind, side, local, bonus) {
     this.kind = kind; this.side = side; this.local = local; this.k = KIT[kind]; this.max = this.hp = Math.round(this.k.hp * bonus); this.sta = 100;
     this.x = this.y = this.z = this.vx = this.vy = this.vz = this.yaw = this.pitch = 0; this.block = false; this.blockT = 0; this.act = null; this.combo = 0; this.comboT = 0;
-    this.stun = this.inv = this.cq = this.ce = this.dashT = 0; this.fort = this.rage = this.gallop = this.mend = 0; this.kx = this.kz = 0; this.staWait = 0; this.ground = true; this.dead = false; this.walk = 0; this.want = null; this.bare = 0; this.ammo = this.k.mag || 0; this.load = 0; this.idle = 0;
+    this.stun = this.inv = this.cq = this.ce = this.dashT = 0; this.fort = this.rage = this.gallop = this.mend = 0; this.kx = this.kz = 0; this.staWait = 0; this.ground = true; this.dead = false; this.walk = 0; this.want = null; this.bare = 0; this.ammo = this.k.mag || 0; this.load = 0; this.idle = 0; this.calm = 0; this.healing = false;
   }
   get empty() { return this.bare > 0 || this.load > 0; }
   move(n, p = this.empty) { return p && FIST[n] || this.k[n]; }
@@ -78,6 +79,7 @@ export class Duel {
     for (const n of ['stun', 'inv', 'cq', 'ce', 'dashT', 'fort', 'rage', 'gallop', 'comboT', 'staWait', 'bare']) f[n] = Math.max(0, f[n] - dt);
     if (f.comboT <= 0) f.combo = 0; if (f.staWait <= 0) f.sta = Math.min(100, f.sta + dt * (f.block ? 9 : 26));
     if (f.mend > 0 && live) { const h = Math.min(f.mend, dt * 17); f.mend -= h; f.hp = Math.min(f.max, f.hp + h); }
+    f.calm += dt; f.healing = live && (f.calm > REST || f.mend > 0) && f.hp < f.max; if (live && f.calm > REST) f.hp = Math.min(f.max, f.hp + dt * HEAL); // left alone for a while, everybody recovers
     if (k.mag) { f.idle += dt; if (f.load > 0) { f.load -= dt; if (f.load <= 0) { f.load = 0; f.ammo = k.mag; this.say('loaded', { who: this.ix(f) }); } } else if (!f.bare && (f.ammo <= 0 && f.idle > .3 || f.ammo < k.mag && f.idle > 2.5)) { f.load = k.reload; this.say('reload', { who: this.ix(f) }); } }
     const free = live && f.stun <= 0;
     const was = f.block; f.block = free && I.block && !f.act && f.dashT <= 0; f.blockT = f.block ? (was ? f.blockT + dt : 0) : 9;
@@ -100,13 +102,13 @@ export class Duel {
     let mx = I.mx, mz = I.mz; const L = hyp(mx, mz); if (L > 1) { mx /= L; mz /= L; } if (mz < 0) mz *= .8;
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw), tx = (c * mx - s * mz) * sp, tz = (-s * mx - c * mz) * sp, g = 1 - Math.exp(-dt * (f.ground ? 13 * this.grip : 3 * this.grip));
     f.vx += (tx - f.vx) * g; f.vz += (tz - f.vz) * g; const kd = Math.exp(-dt * (f.dashT > 0 ? 2 : 7)); 
-    const leapV = (f.person || I.high ? 13.5 : 8.7) * Math.pow(this.grav / 17, .25); if (free && I.jump && f.ground) { f.vy = leapV; f.ground = false; f.air = 1; f.airT = 0; this.say('jump', { who: this.ix(f) }); } else if (free && I.jump && f.air > 0 && f.airT > .12 && !f.leap) { f.air = 0; f.vy = leapV * .9; this.say('jump', { who: this.ix(f) }); } // once more in the air
+    const leapV = (f.person || I.high ? 13.5 : 8.7) * Math.pow(this.grav / 17, .25); if (free && I.jump && f.ground) { f.vy = leapV; f.ground = false; f.air = 1; f.airT = 0; this.say('jump', { who: this.ix(f) }); } else if (free && I.jump && f.air > 0 && f.airT > .04 && !f.leap) { f.air = 0; f.vy = leapV * .9; this.say('jump', { who: this.ix(f), air: true }); } // once more in the air
     f.airT = (f.airT || 0) + dt;
     const base = this.floor(f.x, f.z) > 90 ? f.y : this.floor(f.x, f.z), down = f.y - base; if (f.ground && f.vy <= 0 && down > 0 && down < .3) f.y = base; f.vy -= this.grav * dt; f.y += f.vy * dt; if (f.y > Math.max(base, 0) + 11 && f.vy > 0) { f.vy = 0; } if (f.y <= base) { if (!f.ground) { this.say('land', { who: this.ix(f), hard: f.leap }); if (f.leap && live) this.area(f, f.x, f.z, 3.6, 24 * this.power(f), { stun: .55, kb: 7 }); f.leap = false; } f.y = Math.min(base, Math.max(f.y - f.vy * dt, base - 2) + dt * 9); f.vy = 0; f.ground = true; f.air = 1; } else f.ground = false;
     const n = Math.ceil(hyp(f.vx + f.kx, f.vz + f.kz) * dt / .3) || 1; for (let i = 0; i < n; i++) { const x = f.x, z = f.z; f.x += (f.vx + f.kx) * dt / n; f.z += (f.vz + f.kz) * dt / n; this.keepOut(f, foe); this.stay(f, x, z); } f.kx *= kd; f.kz *= kd;
     if (f.ground) f.walk += hyp(f.vx, f.vz) * dt;
     // fire at the edge of the ring
-    if (live && hyp(f.x - this.ring.x, f.z - this.ring.z) > this.ring.r) { f.hp -= dt * (9 + Math.max(0, this.t - 95) * .35); f.burn = .2; if (f.hp <= 0) this.die(f); } else f.burn = 0;
+    if (live && hyp(f.x - this.ring.x, f.z - this.ring.z) > this.ring.r) { f.hp -= dt * (9 + Math.max(0, this.t - 95) * .35); f.burn = .2; f.calm = 0; if (f.hp <= 0) this.die(f); } else f.burn = 0;
   }
   keepOut(f, foe) {
     const r = BODY * f.k.size; for (const w of this.walls) { const dx = f.x - w.x, dz = f.z - w.z, d = hyp(dx, dz) || 1e-4, m = w.r + r; if (d < m && f.y < w.h) { const q = f.y > w.h - 1.5 ? Math.min(m, d + .12) : m; f.x = w.x + dx / d * q; f.z = w.z + dz / d * q; } } // coming down on top of one, slide off it
@@ -181,7 +183,7 @@ export class Duel {
       v.sta -= d * (o.heavy ? 1.7 : o.bash ? 2.4 : 1.15); v.staWait = .8; d *= v.k.guard; v.hp -= d; v.kx += dx * o.kb * .5; v.kz += dz * o.kb * .5;
       if (v.sta <= 0) { v.sta = 0; v.stun = .9; v.block = false; if (!v.k.fists) v.bare = BARE; this.answer(v, 'break', d); } else this.answer(v, 'block', d);
     } else { v.hp -= d; if (v.fort <= 0) { v.stun = Math.max(v.stun, (o.stun || 0) * (v.kind === 4 ? .6 : 1)); v.kx += dx * (o.kb || 0) * 1.3; v.kz += dz * (o.kb || 0) * 1.3; } this.answer(v, o.heavy || o.area ? 'crush' : 'hurt', d); }
-    if (v.hp <= 0) this.die(v);
+    if (d > 0) v.calm = 0; if (v.hp <= 0) this.die(v);
   }
   answer(v, r, d) { this.told(this.ix(v), r, d); this.out.push(['r', r, +d.toFixed(1)]); }
   told(who, r, d) { const v = this.f[who], a = this.foe(v); this.say('hit', { who, r, d, x: v.x, y: v.y + 1.3 * v.k.size, z: v.z }); if (a.local && !a.dead) { if (r === 'parry') { a.stun = .9; a.act = null; if (!a.k.fists) a.bare = BARE; } if (a.rage > 0 && d > 0) a.hp = Math.min(a.max, a.hp + d * .3); } else if (r === 'parry') { a.stun = .9; a.act = null; if (!a.k.fists) a.bare = BARE; } if (r === 'break' && !v.local) { v.stun = .9; if (!v.k.fists) v.bare = BARE; } }
@@ -189,7 +191,7 @@ export class Duel {
 
   // ---- talking to the other computer ----
   state(i) { const f = this.f[i], r = v => +v.toFixed(2); return [r(f.x), r(f.y), r(f.z), r(f.vx + f.kx), r(f.vz + f.kz), +f.yaw.toFixed(3), +f.pitch.toFixed(2), +f.hp.toFixed(1), f.block ? 1 : 0, r(f.stun), r(f.fort), r(f.rage), r(f.gallop), Math.round(f.sta), r(f.bare), r(f.load), f.ammo]; }
-  setState(a, slow) { const f = this.f.find(q => !q.local); if (!f || f.dead || a.length < 17 || !a.every(Number.isFinite)) return; f.net = { x: a[0], y: a[1], z: a[2], vx: a[3], vz: a[4], yaw: a[5], pitch: a[6], age: 0, slow }; f.hp = a[7]; f.block = !!a[8]; f.stun = a[9]; f.fort = a[10]; f.rage = a[11]; f.gallop = a[12]; f.sta = a[13]; f.bare = a[14]; f.load = a[15]; f.ammo = a[16]; if (f.stun > .1) f.act = null; }
+  setState(a, slow) { const f = this.f.find(q => !q.local); if (!f || f.dead || a.length < 17 || !a.every(Number.isFinite)) return; f.net = { x: a[0], y: a[1], z: a[2], vx: a[3], vz: a[4], yaw: a[5], pitch: a[6], age: 0, slow }; f.healing = a[7] > f.hp || f.healing && a[7] === f.hp && f.hp < f.max; f.hp = a[7]; f.block = !!a[8]; f.stun = a[9]; f.fort = a[10]; f.rage = a[11]; f.gallop = a[12]; f.sta = a[13]; f.bare = a[14]; f.load = a[15]; f.ammo = a[16]; if (f.stun > .1) f.act = null; }
   hear(m) {
     const them = this.f.find(q => !q.local), me = this.f.find(q => q.local); if (!them || !me) return; const w = this.ix(them), k = m[0];
     if (k === 'a') { if (m[1] === 'dash') { them.dashT = .24; this.say('dash', { who: w }); } else if (them.k[m[1]]) { them.act = { n: m[1], t: .03, c: m[2] | 0, done: false, p: !!m[3] }; this.say('act', { who: w, n: m[1], c: m[2] | 0, p: !!m[3] }); if (m[1] === 'q' && them.kind === 2) this.say('leap', { who: w }); } }
