@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""True drawing cost of every map from inside a fight, slowest first (1440x900 Retina window). allmaps.py [quality]"""
+"""True drawing cost of every map from inside a fight, slowest first (1440x900 Retina window). allmaps.py [quality] [from] [to]"""
 import sys,time,os,json;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from look import Page
 q=sys.argv[1] if len(sys.argv)>1 else '1'
 P=Page(9470,f'q={q}&test',(1440,900));P.w.call('Emulation.setDeviceMetricsOverride',width=1440,height=900,deviceScaleFactor=2,mobile=False)
@@ -15,12 +15,16 @@ try:
         if P.js('!!G.duel&&G.duel.t>-1'):break
         time.sleep(.2)
     R=[];end=time.time()+100
-    for i in range(1,P.js('G.MAPS.length')):
+    L=P.js('G.MAPS.length');mix=sys.argv[2:3]==['mix'];o=int(sys.argv[3]) if mix and len(sys.argv)>3 else 0 # mix: old and new places in turn, so a busy Mac is as unfair to both
+    ids=[v for k in range(45) for v in((1+(k*2+o)%99),100+(k*9+o)%(L-100))] if mix else range(int(sys.argv[2]) if len(sys.argv)>2 else 1,min(L,int(sys.argv[3]) if len(sys.argv)>3 else 9999))
+    for i in ids:
         if not P.js('!!G.duel'):print('fight ended at',i);break
-        r=P.js(f'COST({i})');R.append(r) if isinstance(r,list) else print(i,r)
+        r=P.js(f'COST({i})');isinstance(r,list) and r.append(i);R.append(r) if isinstance(r,list) else print(i,r)
         if time.time()>end:print('out of time at',i);break
     R.sort(key=lambda r:-r[1]);v=[r[1] for r in R]
     print(len(R),'maps; middle',v[len(v)//2],'ms; slowest:');[print('  ',*r) for r in R[:12]];print('over 16.7 ms:',sum(x>16.7 for x in v),'; map not shown:',[r[0] for r in R if not r[3]])
+    if mix:
+        for n,q in(('first 100',[r for r in R if r[4]<100]),('new 400',[r for r in R if r[4]>99])):v=sorted(r[1] for r in q);w=sorted(r[2] for r in q);print(n,len(v),'maps, drawing middle',v[len(v)//2],'worst',v[-1],'| first look middle',w[len(w)//2],'worst',w[-1])
     print('slowest first look (ms):',sorted(((r[2],r[0]) for r in R),reverse=True)[:5])
 finally:
     P.js('1');print('\n'.join(dict.fromkeys(P.w.log))[:1500]);P.close()

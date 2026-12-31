@@ -3,7 +3,7 @@
 // then the computers talk directly. If a direct line is impossible, a message service carries the game instead.
 // Every code is on all the services at once, so one that works is enough.
 const SERVICES = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-export const VERSION = 8; // both players need the same one
+export const VERSION = 9; // both players need the same one
 // Browsers nearly stop the timers of a hidden tab, and then the services hang up. A worker's timers keep going.
 const every = (ms, f) => { try { const u = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = f; w.onerror = () => { w.terminate(); w.t = setInterval(f, ms); }; return () => { w.terminate(); clearInterval(w.t); }; } catch { const t = setInterval(f, ms); return () => clearInterval(t); } };
 const LET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', enc = new TextEncoder(), dec = new TextDecoder();

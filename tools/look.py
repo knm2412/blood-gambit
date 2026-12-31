@@ -4,7 +4,7 @@ look.py <port> <query> <step>...   step: wait:SECONDS | js:CODE | shot:FILE | si
 import sys,os,json,time,base64,socket,struct,subprocess,tempfile,shutil,urllib.request,threading,functools,http.server
 class WS:
     def __init__(s,url):
-        h,p=url[5:].split('/',1);a,b=h.split(':');s.s=socket.create_connection((a,int(b)));s.s.settimeout(25);s.s.sendall(f"GET /{p} HTTP/1.1\r\nHost: {h}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode());s.b=b''
+        h,p=url[5:].split('/',1);a,b=h.split(':');s.s=socket.create_connection((a,int(b)));s.s.settimeout(60);s.s.sendall(f"GET /{p} HTTP/1.1\r\nHost: {h}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode());s.b=b''
         while b'\r\n\r\n' not in s.b:s.b+=s.s.recv(4096)
         s.b=s.b.split(b'\r\n\r\n',1)[1];s.n=0;s.log=[]
     def rd(s,n):

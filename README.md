@@ -19,7 +19,12 @@ The two versions can play each other.
 **Alone:** press *Play against a bot*. Chess and fighting each have their own difficulty (Rookie, Easy, Medium, Hard, Pro), so you can pick an easy chess player who fights hard, or the reverse.
 
 ## Maps
-Every fight teleports you to a different map, and the chess carries on there until the next fight. There are 100: Sunset Temple, Frozen Lake, Volcano, The Moon, Old Forest, Desert of Kings, Throne Hall, Cherry Garden, Autumn Wood, Coral Reef, Crystal Cavern, Mushroom Grove, Salt Flats, Red Canyon, Bamboo Grove, Treasure Island, Iceberg Sea, Savanna, Swamp, Windmill Hill, Neon City, Castle Yard, Graveyard, Pirate Cove, Colosseum, Standing Stones, Great Library, Clockwork, Space Station, Mars Colony, Sky Islands, Candy Land, Toy Room, Bone Valley, Treasure Vault, Night Stadium, Container Port, Mountain Monastery, Jungle Temple, Storm Lighthouse, Wild West, Black Hole, Neon Grid, Snow Village, Sunflower Field, Ruined City, Pumpkin Patch, Lantern Lake, Ice Cave, Cloud Palace, Canal City, Market Square, Dragon's Nest, Airport, Subway Station, Rooftop, Oil Rig, Oasis, Tulip Fields, Lavender Hills, Rice Terraces, Great Falls, Geyser Field, Redwood Giants, Birch Winter, Viking Harbor, Shogun Castle, Great Wall, Marble Palace, Sultan's Court, White Island, Pharaoh's Tomb, Hidden Cenote, Lava Tubes, Obsidian Keep, Hedge Maze, Fun Fair, Big Top, Lucky Casino, Arcade, Giant Kitchen, Office Desk, Giant Garden, Beehive, Circuit City, Ringed World, Crashed Starship, Alien Jungle, Comet, Sunken Temple, Shipwreck Bay, Polar Station, Ski Resort, Train Yard, Race Track, Airship Dock, Scrap Yard, Steel Skeleton, Marble Quarry and No Man's Land.
+Every fight teleports you to a different map, and the chess carries on there until the next fight. There are 500, all different places, and the game remembers which ones you have seen, so it goes through the rest before any come back.
+
+- **Nature:** mountains, seas, deserts, caves, forests, animals and dinosaurs
+- **Cities and history:** temples, castles, harbours, old towns, factories and forts
+- **Indoors and giant things:** kitchens, toy boxes, sports halls, shops, trains and ships
+- **Stories and space:** haunted houses, fairy tales, moons, stations and dreams
 
 Some change how you move: the Moon, Mars, the reef and the Black Hole have low gravity, and the ice is slippery.
 
@@ -58,7 +63,7 @@ WASD move, click attack, hold click or R heavy attack, F or two-finger click blo
 *Controls* in the menu changes any of these keys and the look speed. They are remembered on your computer. Against a bot, pausing stops everything; online, your opponent keeps playing.
 
 ## For changing it
-Source is in `web/`. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`.
+Source is in `web/`. Maps are listed in `web/js/maps.js`; the newer 400 are in `setA.js` to `setD.js`, built from the parts in `kit.js` with the skies in `skies.js`. `tools/sheet.py` pictures them, `tools/trapped.py` finds spots one cannot get out of, `tools/view.py` finds anything hiding the board, `tools/allmaps.py` measures drawing cost. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`.
 
 Players are introduced through three free public message servers at once (contents are encrypted), then connect directly. One working server is enough. Some networks block that, and the game then runs through the message server with a little more delay.
 

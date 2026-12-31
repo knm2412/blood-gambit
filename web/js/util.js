@@ -28,7 +28,7 @@ export function noise3() {
   let q = 0; for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, t = z / n; let a = 0; for (let i = 0; i < 3; i++) a += w[i] * at(oct[i], u, v, t); d[q++] = a * 255; d[q++] = 255 * at(oct[1], (u + .37) % 1, (v + .71) % 1, (t + .13) % 1); }
   const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
-export const U = { tN: { value: null }, uT: { value: 0 } };
+export const U = { tN: { value: null }, uT: { value: 0 }, uCov: { value: new THREE.Vector4(0, 0, 0, 0) } }; // uCov: what has settled on everything that faces up, and how much
 // Everything a side is made of. Board pieces are polished marble or obsidian; on warriors the same colours become steel plate.
 // The shape says which material goes where: 0 stone or plate, 1 trim, 2 cloth, 2.2 leather, 2.35 wood, 3 steel, 3.15 steel with inlay, 3.3 dark iron, 4 light.
 export function stone(side, { bones, gone } = {}) {

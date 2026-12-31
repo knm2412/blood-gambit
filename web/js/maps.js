@@ -1,3 +1,7 @@
+import { A } from 'bg/setA';
+import { B } from 'bg/setB';
+import { C } from 'bg/setC';
+import { D } from 'bg/setD';
 // The places fights happen. Both players work out the same order from one shared number.
 const make = base => (name, o) => ({ name, mote: [.8, .8, .7], fall: 0, rays: 0, ...base, ...o });
 const day = make({ kind: 0, pic: 1, sun: [-.55, .66, .50], light: 0xfff0d0, power: 4.2, env: .65 });
@@ -107,4 +111,9 @@ export const MAPS = [
   day('Marble Quarry', { tint: [.94, 1.0, 1.08], sun: [.54, .66, .50], light: 0xfff2dc, power: 3.8, fog: [.64, .71, .80], thick: .0040, floor: [.42, .41, .39], rays: .3 }),
   dark("No Man's Land", { zen: [.14, .14, .14], hor: [.40, .35, .28], stars: 0, light: 0xf0dcb8, power: 2.7, fog: [.27, .235, .19], thick: .0098, floor: [.09, .075, .05], panel: [1.4, .8, .3], mote: [.8, .7, .55], fall: -.3 }),
 ];
-export function route(seed) { let s = seed >>> 0; const r = () => { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 >>> 0; s = Math.imul(s ^ s >>> 12, 0x297a2d39) >>> 0; return ((s ^ s >>> 15) >>> 0) / 4294967296; }, a = MAPS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+MAPS.push(...A, ...B, ...C, ...D);
+// The order for a game: maps seen lately (oldest first in the list) come at the very end, everything else is shuffled.
+export function route(seed, seen = []) {
+  let s = seed >>> 0; const r = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, a = MAPS.map((_, i) => i), at = new Map(seen.map((m, i) => [m, i])), age = q => at.has(q) ? at.get(q) : -1;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.sort((p, q) => age(p) - age(q));
+}
