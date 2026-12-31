@@ -106,7 +106,12 @@ function flintlock() {
   l.push({ g: rod([[-.026, .040, -.002], [-.027, .030, -.020], [-.027, .034, -.040], [-.027, .050, -.050]], t => .0058 - t * .0016, 8, 14, .8), gold: STEEL }, { g: rbox(.011, .013, .012, .002), m: M(-.026, .056, -.050, .3, 0, 0), gold: IRON }, { g: rod([[-.024, .088, -.018], [-.026, .080, -.034], [-.026, .084, -.050]], .0042, 8, 10, 1.7), gold: STEEL }, { g: turn([[0, .008], [.007, .006], [.008, 0]], 14), m: M(-.022, .044, -.002, 0, 0, PI / 2), gold: STEEL });
   l.push({ g: rod([[0, .105, .013], [0, .095, .036], [0, .065, .046], [0, .032, .042], [0, .012, .030]], .0036, 8, 22, 1.8), gold: GOLD }, { g: rod([[0, .066, .016], [0, .058, .026], [0, .062, .036]], .0028, 8, 8), gold: STEEL }); return l;
 }
-export const arms = k => join([null, null, spear, rifle, maul, sabre, great][k]());
+function knife() { // the pawn's: small, but its own
+  const l = [{ g: wound(.0150, .0135, -.062, .050, 7, .0018, true), gold: HIDE }, { g: ring(.0165, .010, .052), gold: GOLD }, { g: turn([[0, -.092], [.010, -.090], [.018, -.082], [.020, -.074], [.016, -.066], [.012, -.062]], 20), gold: GOLD }, { g: stud(.0075), m: M(0, -.091, 0, PI, 0, 0), gold: GLOW }];
+  l.push({ g: rbox(.030, .016, .024, .004), m: M(0, .064, 0), gold: GOLD }); for (const s of [-1, 1]) l.push({ g: rod([[s * .010, .064, 0], [s * .034, .065, 0], [s * .050, .073, 0]], t => .0066 - t * .0018, 8, 14), gold: GOLD }, { g: new THREE.SphereGeometry(.0074, 12, 8), m: M(s * .051, .074, 0), gold: GOLD });
+  l.push(...move(blade({ len: .235, w: .0215, th: .0064, groove: .58, gw: .28, shape: [[0, .92], [.18, 1], [.55, .90], [.82, .58], [1, 0]] }), M(0, .070, 0))); return l;
+}
+export const arms = k => join([null, knife, spear, rifle, maul, sabre, great][k]());
 export const pistol = () => join(flintlock());
 
 // ---- parts for armour: every plate has a raised gold rim that follows its outline ----
