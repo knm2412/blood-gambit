@@ -67,8 +67,10 @@ export class Link {
   // Where my warrior is. Sent often and never repeated; the message service only takes a few a second.
   get rate() { return this.direct ? 1 / 30 : 1 / 7; }
   state(st) { if (this.over || !this.them) return; if (this.direct && this.du?.readyState === 'open') { if (this.du.bufferedAmount < 4000) this.du.send(JSON.stringify({ f: this.me, st, d: 1 })); } else this.post({ st }); }
+  // The page was frozen (a phone went to another app): time asleep is not the other player's silence, and old lines may be dead.
+  back() { const now = Date.now(), gone = now - (this.ticked || now); if (gone < 4000 || this.over) return; this.last += gone; this.ticked = now; for (const l of this.lines || []) { if (l.ready && now - (l.heard || 0) > 4000) l.ws.close(); if (l.redial) l.redial = now; } }
   tick() {
-    const now = Date.now(); for (const l of this.lines) l.tick(now); if (!this.them) { if (!this.host && now - (this.asked || 0) > 1200 && this.lines.some(l => l.ready)) { this.asked = now; this.post({ hi: 1, v: VERSION }); if ((this.n = (this.n || 0) + 1) === 9) this.on.trouble?.('Nobody there yet, still looking. Check the code, and both refresh the page.'); } return; }
+    this.back(); const now = this.ticked = Date.now(); for (const l of this.lines) l.tick(now); if (!this.them) { if (!this.host && now - (this.asked || 0) > 1200 && this.lines.some(l => l.ready)) { this.asked = now; this.post({ hi: 1, v: VERSION }); if ((this.n = (this.n || 0) + 1) === 9) this.on.trouble?.('Nobody there yet, still looking. Check the code, and both refresh the page.'); } return; }
     for (const q of this.wait.slice(0, 6)) if (now - q[2] > 800) { q[2] = now; this.pass({ s: q[0], m: q[1], a: this.have }); }
     if (now - (this.beat || 0) > 2000) { this.beat = now; this.pass({ a: this.have }); } const gap = (now - this.last) / 1000; if (gap > 5 && this.direct) this.direct = false; this.on.quiet?.(gap);
   }

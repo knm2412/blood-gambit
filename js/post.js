@@ -21,17 +21,18 @@ export class Post {
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     this.quad = new THREE.Mesh(tri); this.quad.frustumCulled = false;
-    this.lin = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, format: THREE.RedFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoA = target(THREE.NearestFilter); this.aoB = target(THREE.NearestFilter);
+    const full = renderer.extensions.has('EXT_color_buffer_float'); // some phones only draw to half floats, which end at 65504
+    this.lin = new THREE.WebGLRenderTarget(4, 4, { type: full ? THREE.FloatType : THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.aoA = target(THREE.NearestFilter); this.aoB = target(THREE.NearestFilter);
     this.bloom = [0, 1, 2, 3].map(() => [target(), target()]);
     this.rays = target(); this.raysB = target();
 
     this.mLin = pass({ tD: { value: null }, nf: { value: new THREE.Vector2() } }, `uniform sampler2D tD; uniform vec2 nf;
-      void main(){ float d=texelFetch(tD,min(ivec2(gl_FragCoord.xy)*2,textureSize(tD,0)-1),0).x; gl_FragColor=vec4(d>=.99999?1e5:nf.x*nf.y/(nf.y-d*(nf.y-nf.x)),0.,0.,1.); }`);
+      void main(){ float d=texelFetch(tD,min(ivec2(gl_FragCoord.xy)*2,textureSize(tD,0)-1),0).x; gl_FragColor=vec4(d>=.99999?6e4:nf.x*nf.y/(nf.y-d*(nf.y-nf.x)),0.,0.,1.); }`);
     this.mAO = pass({ tD: { value: null }, iP: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, proj: { value: 1 } }, /* glsl */`
       uniform sampler2D tD; uniform mat4 iP; uniform vec2 res; uniform float proj;
       vec3 vp(vec2 u){ float z=texture2D(tD,u).x; return vec3((u*2.-1.)*vec2(iP[0][0],iP[1][1])*z,-z); }
       void main(){
-        if(texture2D(tD,vUv).x>9e4){ gl_FragColor=vec4(1.,5000.,0.,1.); return; }
+        if(texture2D(tD,vUv).x>5e4){ gl_FragColor=vec4(1.,5000.,0.,1.); return; }
         vec3 P=vp(vUv); vec2 px=1./res;
         vec3 r=vp(vUv+vec2(px.x,0.))-P,l=P-vp(vUv-vec2(px.x,0.)),t=vp(vUv+vec2(0.,px.y))-P,b=P-vp(vUv-vec2(0.,px.y));
         vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b));
