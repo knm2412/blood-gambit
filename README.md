@@ -41,7 +41,7 @@ Normal chess, including castling, en passant, promotion, checkmate and draws. Th
 ## The pieces
 | Piece | Health | Weapon | Q | E |
 |---|---|---|---|---|
-| Pawn | 100 | Fists | Tackle | |
+| Pawn | 100 | Baby knife | Tackle | |
 | Knight | 125 | War spear | Leap | Gallop |
 | Bishop | 106 | Rifle, 5 shots | Mend | Smite |
 | Rook | 205 | Siege hammer | Cannon | Fortress |

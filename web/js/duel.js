@@ -7,7 +7,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
 
 // w: seconds until the blow lands, t: whole length, d: damage, r: reach, arc: half width in radians
 export const KIT = [null,
-  { name: 'Pawn', hp: 100, spd: 5.3, size: .97, weapon: 'Fists', fists: true, light: { w: .14, t: .35, d: 10.5, r: 2.3, arc: .7 }, heavy: { w: .4, t: .8, d: 25, r: 2.6, arc: .6 }, guard: .25,
+  { name: 'Pawn', hp: 100, spd: 5.3, size: .97, weapon: 'Baby knife', light: { w: .14, t: .35, d: 12, r: 2.45, arc: .7 }, heavy: { w: .4, t: .8, d: 28, r: 2.7, arc: .6 }, guard: .25,
     q: { name: 'Tackle', cd: 7, w: .05, t: .55 } },
   { name: 'Knight', hp: 125, spd: 6.6, size: 1.04, weapon: 'War spear', light: { w: .24, t: .55, d: 16, r: 3.7, arc: .42 }, heavy: { w: .5, t: .98, d: 33, r: 4.2, arc: .34 }, guard: .25,
     q: { name: 'Leap', cd: 8, w: .02, t: .5 }, e: { name: 'Gallop', cd: 11, w: .02, t: .3 } },
