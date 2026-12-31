@@ -6,7 +6,7 @@ Online chess where every capture is a first-person fight. Win the fight and you 
 
 ## Play
 
-**Play in your browser: https://knm2412.github.io/blood-gambit/** (computer with a keyboard)
+**Play in your browser: https://knm2412.github.io/blood-gambit/** (computer, phone or tablet)
 
 Or download it from [Releases](https://github.com/knm2412/blood-gambit/releases/latest):
 - **Mac (macOS 13.3 or newer):** `Blood-Gambit-Mac.zip`. Unzip and open it. The app is not notarized, so the first time allow it under System Settings > Privacy & Security > Open Anyway.
@@ -63,7 +63,7 @@ WASD move, click attack, hold click or R heavy attack, F or two-finger click blo
 *Controls* in the menu changes any of these keys and the look speed. They are remembered on your computer. Against a bot, pausing stops everything; online, your opponent keeps playing.
 
 ## For changing it
-Source is in `web/`. Maps are listed in `web/js/maps.js`; the newer 400 are in `setA.js` to `setD.js`, built from the parts in `kit.js` with the skies in `skies.js`. `tools/sheet.py` pictures them, `tools/trapped.py` finds spots one cannot get out of, `tools/view.py` finds anything hiding the board, `tools/allmaps.py` measures drawing cost. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`.
+Source is in `web/`. Maps are listed in `web/js/maps.js`; the newer 400 are in `setA.js` to `setD.js`, built from the parts in `kit.js` with the skies in `skies.js`. `tools/sheet.py` pictures them, `tools/trapped.py` finds spots one cannot get out of, `tools/view.py` finds anything hiding the board, `tools/allmaps.py` measures drawing cost. `python3 build.py` packs it into the one file; `./build-app.sh` also makes the app (`app/main.swift`). Tests, all without a visible window: `tools/rules.test.js`, `tools/twin.test.js`, `tools/heal.test.js`, `tools/blink.test.js`, `tools/climb.test.js`, `tools/balance.sh`, `tools/click.py`, `tools/drag.py`, `tools/controls.py`, `tools/online.py`, `tools/speed.py`, `tools/touch.py` (fingers on a pretend phone) and `tools/phone_online.py`. Touch controls are in `web/js/touch.js`.
 
 Players are introduced through three free public message servers at once (contents are encrypted), then connect directly. One working server is enough. Some networks block that, and the game then runs through the message server with a little more delay.
 

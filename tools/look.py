@@ -34,12 +34,13 @@ class WS:
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 class Page:
-    def __init__(s,port,query,size=(1280,720),file=None):
+    def __init__(s,port,query,size=(1280,720),file=None,before=None):
         s.dir=tempfile.mkdtemp(prefix='bg-look-');s.p=subprocess.Popen(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new',f'--remote-debugging-port={port}',f'--user-data-dir={s.dir}','--no-first-run','--mute-audio','--hide-scrollbars','--use-angle=metal','--disable-background-timer-throttling','--autoplay-policy=no-user-gesture-required','--remote-allow-origins=*',f'--window-size={size[0]},{size[1]}','about:blank'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         for i in range(120):
             try:l=json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json'));u=[x for x in l if x['type']=='page'][0]['webSocketDebuggerUrl'];break
             except Exception:time.sleep(.25)
         import atexit;atexit.register(lambda:s.p.poll() is None and s.p.kill());s.w=WS(u);[s.w.call(m) for m in('Runtime.enable','Page.enable','Log.enable')];s.w.call('Emulation.setDeviceMetricsOverride',width=size[0],height=size[1],deviceScaleFactor=1,mobile=False)
+        if before:before()
         if not file:
             web=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'web');s.h=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=web));threading.Thread(target=s.h.serve_forever,daemon=True).start();file=f'http://127.0.0.1:{s.h.server_port}/index.html'
         s.w.call('Page.navigate',url=file+'?'+query);t=time.time()
